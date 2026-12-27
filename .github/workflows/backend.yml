@@ -20,7 +20,7 @@ jobs:
     env:
       DATABASE_URL: mysql://root@127.0.0.1:3306/campustalk_test
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}
           persist-credentials: false
@@ -35,4 +35,3 @@ jobs:
       - run: pnpm lint && pnpm typecheck && pnpm test && pnpm build
       - run: pnpm audit --audit-level high
       - run: docker build -f apps/api/Dockerfile .
-

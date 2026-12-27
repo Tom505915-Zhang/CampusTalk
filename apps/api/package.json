@@ -9,7 +9,7 @@
     "migrate": "prisma migrate deploy",
     "contract": "tsx src/contract.ts",
     "test": "vitest run",
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "lint": "biome lint src tests ../../packages/contracts/src",
     "provision": "tsx --env-file-if-exists=.env src/provision.ts"

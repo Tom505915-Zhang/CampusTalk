@@ -8,7 +8,7 @@ RUN pnpm install --frozen-lockfile
 COPY packages/contracts/src packages/contracts/src
 COPY apps/api/prisma apps/api/prisma
 COPY apps/api/src apps/api/src
-COPY apps/api/tsconfig.json apps/api/
+COPY apps/api/tsconfig*.json apps/api/
 WORKDIR /srv/apps/api
 RUN pnpm generate && pnpm build
 USER node
