@@ -88,7 +88,10 @@ test("sessions, approvals, tools, clarification, cancellation and campus systems
   await button(page, "停止任务").click();
   await expect(page.getByText(/已停止/)).toBeVisible();
   await button(page, "校园集成").click();
-  await expect(page.getByText(/MC ·/)).toBeVisible();
+  await expect(page.getByText("学校信息")).toBeVisible();
+  await expect(page.locator(".campusGrid").getByText(/MSH|MC ·/)).toHaveCount(
+    0,
+  );
   await button(page, "审批").click();
   await expect(page.locator(".user")).toHaveCount(3);
 });

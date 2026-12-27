@@ -30,7 +30,6 @@ export const model = named.extend({
   capabilities: z.object({ toolCalling: z.boolean() }).optional(),
   reasoning_efforts: z.array(z.string()).default([]),
 });
-export const integration = named.extend({ status: z.string() });
 export const states = {
   queued: "排队中",
   running: "执行中",

@@ -191,7 +191,7 @@ export function mock(): Plugin {
           schema_version: 1,
           revision: 1,
           dependencies: [],
-          evidence: [{ source_type: "MSH 作业", source_id: "hw-" + i }],
+          evidence: [{ source_type: "作业", source_id: "hw-" + i }],
         }),
       );
       const facts = () => records.flatMap((r) => r.facts);
@@ -272,13 +272,6 @@ export function mock(): Plugin {
           return send(
             page([
               { id: "test", name: "本地测试模型", reasoning_efforts: ["low"] },
-            ]),
-          );
-        if (group === "integrations")
-          return send(
-            page([
-              { id: "msh", name: "MSH · 作业分析", status: "已连接" },
-              { id: "mc", name: "MC · 德育量化", status: "未连接" },
             ]),
           );
         if (group === "spaces") {

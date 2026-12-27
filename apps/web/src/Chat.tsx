@@ -1,3 +1,4 @@
+import { clientId } from "./api";
 import { useState, useRef, useEffect } from "react";
 import { ArrowUp } from "lucide-react";
 import { z } from "zod";
@@ -54,7 +55,7 @@ export function Chat({
     const last = previous.current;
     if (last.payload !== payload) {
       last.payload = payload;
-      last.id = crypto.randomUUID();
+      last.id = clientId();
     }
     void write.run(async () => {
       last.session ??= (

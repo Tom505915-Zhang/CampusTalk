@@ -20,7 +20,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { request, list, key, mock, GatewayError } from "./api";
-import { named, session, task, integration, type Task } from "./protocol";
+import { named, session, task, type Task } from "./protocol";
 import { Load, useData, useWrite } from "./hooks";
 import { Modal } from "./Editor";
 import { Space } from "./Space";
@@ -334,7 +334,6 @@ function Workspace({ user, reset }: { user: string; reset: () => void }) {
           ) : route.page === "校园集成" ? (
             <div className="campusGrid">
               <SchoolPanel {...live} />
-              <Integrations {...live} />
             </div>
           ) : !tasks.data && !tasks.error ? (
             <p>正在加载任务…</p>
@@ -411,41 +410,6 @@ function Workspace({ user, reset }: { user: string; reset: () => void }) {
         </Modal>
       )}
     </div>
-  );
-}
-function Integrations({
-  version,
-  refresh,
-}: {
-  version: number;
-  refresh: () => void;
-}) {
-  const { data, error } = useData("integrations", version, (signal) =>
-    list("/integrations", integration, signal),
-  );
-  return (
-    <Load error={error} retry={refresh}>
-      {data &&
-        (data.length ? (
-          data.map((i) => (
-            <section className="panel" key={i.id}>
-              <h2>
-                <Plug />
-                {i.name}
-              </h2>
-              <p>
-                {i.status === "configured"
-                  ? "已配置"
-                  : i.status === "disconnected"
-                    ? "未连接 · 需单独授权"
-                    : i.status}
-              </p>
-            </section>
-          ))
-        ) : (
-          <p>暂无授权的校园集成</p>
-        ))}
-    </Load>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
