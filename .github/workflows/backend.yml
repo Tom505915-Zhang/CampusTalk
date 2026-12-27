@@ -1,0 +1,37 @@
+name: CampusTalk API
+on:
+  pull_request:
+    paths: ['apps/api/**', 'packages/contracts/**', 'contracts/**', 'pnpm*', 'package.json', 'compose.yaml', '.github/workflows/backend.yml']
+  push:
+    branches: [dev/backend]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: campustalk_test
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping" --health-interval=5s --health-timeout=3s --health-retries=30
+    env:
+      DATABASE_URL: mysql://root@127.0.0.1:3306/campustalk_test
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g pnpm@10.34.10
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm generate && pnpm migrate
+      - run: pnpm contract && git diff --exit-code
+      - run: pnpm lint && pnpm typecheck && pnpm test && pnpm build
+      - run: pnpm audit --audit-level high
+      - run: docker build -f apps/api/Dockerfile .

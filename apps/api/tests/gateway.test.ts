@@ -1,0 +1,547 @@
+import { existsSync } from "node:fs";
+import { createServer } from "node:http";
+import { once } from "node:events";
+import { randomBytes } from "node:crypto";
+import { setTimeout as wait } from "node:timers/promises";
+import request from "supertest";
+import { beforeAll, afterAll, test, expect } from "vitest";
+import { app } from "../src/app.js";
+import { uid, db, password, seal, create } from "../src/core.js";
+import { configure, decode } from "../src/provider.js";
+import { expirePending } from "../src/approval.js";
+import { recover } from "../src/runtime.js";
+import { connect } from "../src/campus.js";
+import { registry } from "../src/tools.js";
+import { numbers } from "../src/shared.js";
+import type { User } from "@prisma/client";
+const origin = "http://localhost:5173",
+	headers = { Origin: origin, "X-CampusTalk": "1" };
+const pw = randomBytes(24).toString("hex");
+let url = "",
+	writes = 0,
+	revision = 1,
+	unknown = false,
+	down = false;
+const fixture = createServer(async (req, res) => {
+	const path = req.url ?? "";
+	let raw = "";
+	for await (const chunk of req) raw += chunk;
+	const send = (value: unknown) => {
+		res.setHeader("Content-Type", "application/json");
+		res.end(JSON.stringify(value));
+	};
+	if (path === "/chat/completions") {
+		const { messages } = JSON.parse(raw);
+		const command = messages
+			.filter((m: { role: string }) => m.role === "user")
+			.at(-1).content;
+		const step = messages.filter(
+			(m: { role: string }) => m.role === "tool",
+		).length;
+		if (command === "slow") await wait(1000);
+		const args = { classId: "A", assignmentId: "hw" };
+		const plan: Record<string, [string, object][]> = {
+			report: [
+				["get_class_behavior", { classId: "A" }],
+				["create_class_report", args],
+			],
+			practice: [
+				["list_assignments", { classId: "A" }],
+				["get_common_mistakes", args],
+				["create_lesson_plan", args],
+				[
+					"create_practice_draft",
+					{ ...args, numbers: [1, 2, 3], title: "练习" },
+				],
+			],
+			复习数学: [
+				[
+					"create_space",
+					{
+						title: "复习",
+						schema: {
+							name: "计划",
+							fields: [
+								{
+									id: "topic",
+									key: "topic",
+									label: "主题",
+									type: "string",
+									required: true,
+								},
+							],
+						},
+						viewType: "table",
+						rows: [{ topic: "数学" }],
+					},
+				],
+			],
+			forbidden: [["get_common_mistakes", { ...args, classId: "B" }]],
+		};
+		const call = plan[command]?.[step];
+		res.setHeader("Content-Type", "text/event-stream");
+		const delta = call
+			? {
+					tool_calls: [
+						{
+							index: 0,
+							id: "call",
+							function: { name: call[0], arguments: JSON.stringify(call[1]) },
+						},
+					],
+				}
+			: { content: "完成", reasoning_content: "PRIVATE" };
+		res.end(
+			`data: ${JSON.stringify({ choices: [{ delta, finish_reason: call ? "tool_calls" : "stop" }], usage: { prompt_tokens: 4, completion_tokens: 2 } })}\n\ndata: [DONE]\n\n`,
+		);
+		return;
+	}
+	if (down) {
+		res.writeHead(503);
+		res.end();
+		return;
+	}
+	const msh = req.headers.cookie === "sc_session=teacher";
+	if (path === "/api/me")
+		return send(
+			msh
+				? { id: "u", role: "teacher", school_id: "s" }
+				: { user: { id: "u", role: "DUTY_TEACHER", school_id: "s" } },
+		);
+	if (path === "/api/analytics/overview?classId=external")
+		return send({
+			kpis: { recordCount: 1, totalAdds: 3, totalDeducts: 0 },
+			range: { from: "a", to: "b" },
+			categories: [],
+		});
+	if (path === "/api/teaching/assignments")
+		return send([
+			{ id: "hw", subject: "数学", title: "作业", created_at: "today" },
+		]);
+	if (path === "/api/teaching/assignments/hw")
+		return send({
+			stats: {
+				assignment: { id: "hw", subject: "数学", title: "练习" },
+				overview: { reviewedCount: revision, pendingCount: 0, mistakeCount: 3 },
+				knowledgePoints: [],
+				highFrequencyQuestions: [1, 2, 3].map((number) => ({
+					number,
+					prompt: `题${number}`,
+					wrongCount: 2,
+					studentDetails: [
+						{ studentKey: "x" },
+						{ studentKey: number === 1 ? "x" : "y" },
+					],
+				})),
+			},
+		});
+	if (
+		path.endsWith("/mistakes-to-assignment") &&
+		msh &&
+		req.method === "POST"
+	) {
+		writes++;
+		if (unknown) {
+			req.socket.destroy();
+			return;
+		}
+		return send({
+			id: "receipt",
+			title: "练习",
+			questionCount: JSON.parse(raw).numbers.length,
+		});
+	}
+	res.writeHead(404);
+	res.end();
+});
+let api: ReturnType<typeof app>,
+	teacher: User,
+	student: User,
+	cookie: string,
+	other: string;
+const post = (path: string, body: object = {}, token = cookie) =>
+	request(api)
+		.post(`/api/v1/${path}`)
+		.set(headers)
+		.set("Cookie", token)
+		.send(body);
+const get = (path: string, token = cookie) =>
+	request(api).get(`/api/v1/${path}`).set("Cookie", token);
+const patch = (path: string, b: object) =>
+	request(api)
+		.patch(`/api/v1/${path}`)
+		.set(headers)
+		.set("Cookie", cookie)
+		.send(b);
+async function login(username: string) {
+	return (
+		await post("auth/login", { username, password: pw }, "").expect(200)
+	).headers["set-cookie"][0].split(";")[0];
+}
+beforeAll(async () => {
+	if (existsSync(".env.test.local")) process.loadEnvFile(".env.test.local");
+	const target = new URL(process.env.DATABASE_URL ?? "");
+	if (
+		target.pathname !== "/campustalk_test" ||
+		!["127.0.0.1", "localhost"].includes(target.hostname)
+	)
+		throw Error("Use isolated local campustalk_test");
+	fixture.listen(0, "127.0.0.1");
+	await once(fixture, "listening");
+	url = `http://127.0.0.1:${(fixture.address() as { port: number }).port}`;
+	Object.assign(process.env, {
+		APP_SECRET: pw,
+		ENCRYPTION_KEY: randomBytes(32).toString("hex"),
+		FRONTEND_ORIGIN: origin,
+		COMPATIBLE_API_KEY: pw,
+		COMPATIBLE_BASE_URL: url,
+		COMPATIBLE_MODEL: "fixture",
+		COMPATIBLE_CAPABILITIES: JSON.stringify({
+			toolCalling: true,
+			streaming: true,
+			structuredOutput: false,
+			vision: false,
+		}),
+		MSH_BASE_URL: url,
+		MC_BASE_URL: url,
+		MSH_PUBLISH: "true",
+	});
+	for (const key of ["OPENAI", "DEEPSEEK", "QWEN"])
+		delete process.env[`${key}_API_KEY`];
+	await configure();
+	api = app();
+	const schoolId = uid();
+	const make = async (role: string) =>
+		db.user.create({
+			data: { schoolId, role, password: await password(pw), username: uid() },
+		});
+	teacher = await make("TEACHER");
+	student = await make("STUDENT");
+	for (const system of ["MSH", "MC"])
+		await db.identity.create({
+			data: {
+				owner: teacher.id,
+				schoolId,
+				system,
+				externalRole: system === "MSH" ? "teacher" : "DUTY_TEACHER",
+				externalUserId: "u",
+				credential: seal("teacher", teacher.id + system),
+				externalScope: {
+					school: "s",
+					classes: [
+						{
+							id: "A",
+							externalId: "external",
+							assignments: ["hw"],
+							label: "二班",
+						},
+					],
+				},
+			},
+		});
+	cookie = await login(teacher.username);
+	other = await login(student.username);
+});
+afterAll(async () => {
+	fixture.closeAllConnections();
+	fixture.close();
+	await db.$disconnect();
+});
+const msg = (content: string) => ({
+	content,
+	model_id: "compatible",
+	client_message_id: uid(),
+});
+async function start(content: string, token = cookie) {
+	const r = await post("tasks", msg(content), token).expect(202);
+	return r.body.data.task_id;
+}
+async function settled(id: string, token = cookie) {
+	for (let n = 0; n < 150; n++) {
+		const t = (await get(`tasks/${id}`, token).expect(200)).body.data;
+		if (!["queued", "running"].includes(t.status)) return t;
+		await wait(30);
+	}
+	throw Error("task did not stop");
+}
+test("CSRF, invalid login, cookie session, logout and role isolation", async () => {
+	await request(api).post("/api/v1/auth/login").send({}).expect(403);
+	await post("auth/login", {
+		username: teacher.username,
+		password: "invalid",
+	}).expect(401);
+	await get("auth/me", "").expect(401);
+	await get("tools/publish_assignment", other).expect(404);
+	const token = await login(student.username);
+	await post("auth/logout", {}, token).expect(200);
+	await get("auth/me", token).expect(401);
+});
+test("message replay, conflict, real SSE cursor and ownership", async () => {
+	const b = msg("hello"),
+		r = await post("tasks", b).expect(202),
+		id = r.body.data.task_id;
+	expect((await post("tasks", b)).body.data.task_id).toBe(id);
+	await post("tasks", { ...b, content: "changed" }).expect(409);
+	await get(`tasks/${id}`, other).expect(404);
+	await get(`tasks/${id}/events`, other).expect(404);
+	const path = `tasks/${id}/events`,
+		stream = await get(path).expect(200);
+	expect(stream.text).toContain("message.delta");
+	expect(stream.text).not.toContain("PRIVATE");
+	expect(stream.text).toContain("task.completed");
+	const resumed = await get(path).set("Last-Event-ID", "2").expect(200);
+	expect(resumed.text.startsWith("id: 3\n")).toBe(true);
+});
+test("abort and startup recovery", async () => {
+	const id = await start("slow");
+	await post(`tasks/${id}/cancel`).expect(200);
+	expect((await settled(id)).status).toBe("cancelled");
+	const row = await create(db, teacher.id, "task", {
+		status: "running",
+		seq: 0,
+	});
+	await recover();
+	expect((await settled(row.id)).status).toBe("interrupted");
+});
+test("class scope, unmapped system and unavailability", async () => {
+	expect((await settled(await start("forbidden"))).error).toBe(
+		"PERMISSION_DENIED",
+	);
+	await expect(
+		connect(student, "MC", "A", AbortSignal.timeout(1000)),
+	).rejects.toMatchObject({ status: 403 });
+	down = true;
+	try {
+		await expect(
+			connect(teacher, "MSH", "A", AbortSignal.timeout(1000)),
+		).rejects.toMatchObject({ status: 502 });
+	} finally {
+		down = false;
+	}
+});
+test("read-only MC report with separate sources", async () => {
+	const t = await settled(await start("report"));
+	expect(t.status).toBe("completed");
+	expect(
+		t.artifacts[1].sources.map((x: { system: string }) => x.system),
+	).toEqual(["MSH", "MC"]);
+});
+async function draft() {
+	const t = await settled(await start("practice"));
+	expect(t.status).toBe("awaiting_approval");
+	const a = (await get(`tasks/${t.id}/approvals`)).body.data.items.at(-1);
+	return {
+		t,
+		path: `approvals/${a.id}/decision`,
+		b: { operation_hash: a.operation_hash, decision: "approve" },
+	};
+}
+test("selected questions, draft conflict, invalidation and cancellation", async () => {
+	for (const x of [[], [-1], [0], [1, 1], ["1"]])
+		expect(numbers.safeParse(x).success).toBe(false);
+	const before = writes,
+		{ t, path, b } = await draft();
+	expect(t.artifacts[1].data.rows[0][0]).toBe(2);
+	const p = `tasks/${t.id}/drafts/${t.draft.id}`;
+	const edit = { numbers: [1], title: "新标题", expected_revision: 1 };
+	await patch(p, { ...edit, numbers: [99] }).expect(422);
+	await patch(p, edit).expect(200);
+	await patch(p, edit).expect(409);
+	await post(path, b).expect(409);
+	await post(`tasks/${t.id}/cancel`).expect(200);
+	expect(writes).toBe(before);
+});
+test("stale source, rejection, ownership and single execution", async () => {
+	const old = await draft(),
+		before = writes;
+	revision++;
+	await post(old.path, old.b).expect(409);
+	await post(old.path, { ...old.b, decision: "reject" }).expect(200);
+	const { path, b } = await draft();
+	await post(path, b, other).expect(404);
+	await post(path, { ...b, approved: true }).expect(422);
+	expect(writes).toBe(before);
+	const res = await Promise.all([post(path, b), post(path, b)]);
+	expect(res.map((x) => x.status)).toContain(200);
+	expect((await post(path, b).expect(200)).body.data.receipt.id).toBe(
+		"receipt",
+	);
+	expect(writes).toBe(before + 1);
+});
+test("lost receipt never retries", async () => {
+	revision++;
+	const { path, b } = await draft(),
+		before = writes;
+	unknown = true;
+	try {
+		await post(path, b).expect(502);
+		await post(path, b).expect(409);
+		expect(writes).toBe(before + 1);
+	} finally {
+		unknown = false;
+	}
+});
+test("agent space persists, evidence and inference survive correction", async () => {
+	const t = await settled(await start("复习数学"));
+	expect(t.status).toBe("completed");
+	api = app();
+	const s = (await get("spaces")).body.data.items[0];
+	await get(`spaces/${s.id}`, other).expect(404);
+	const f = (await get(`spaces/${s.id}/pending`)).body.data.items[0];
+	const path = `facts/${f.id}/resolve`;
+	expect(
+		(
+			await post(path, { decision: "confirm", expected_revision: 1 }).expect(
+				200,
+			)
+		).body.data.kind,
+	).toBe("inference");
+	await post(path, { decision: "reject", expected_revision: 1 }).expect(409);
+	await post(path, {
+		decision: "correct",
+		expected_revision: 2,
+		value: "函数",
+		reason: "用户核实",
+	}).expect(200);
+	expect((await get(`facts/${f.id}/history`)).body.data.items).toHaveLength(2);
+	const view = (await get(`spaces/${s.id}/views`)).body.data.items[0];
+	const args = {
+		action_id: "create_record",
+		client_action_id: uid(),
+		expected_revision: view.revision,
+		arguments: { topic: "复习" },
+		dependencies: [f.id],
+	};
+	const out = await post(`views/${view.id}/actions`, args).expect(200);
+	expect((await post(`views/${view.id}/actions`, args)).body.data.id).toBe(
+		out.body.data.id,
+	);
+	await post(path, {
+		decision: "correct",
+		expected_revision: 3,
+		value: "语文",
+		reason: "更新",
+	}).expect(200);
+	expect((await get(`spaces/${s.id}/pending`)).body.data.items[0].status).toBe(
+		"conflicted",
+	);
+});
+test("web request headers, session approval and display names", async () => {
+	const res = await request(api)
+		.post("/api/v1/auth/login")
+		.set({ Origin: origin, "X-Requested-With": "CampusTalk" })
+		.send({ username: teacher.username, password: pw })
+		.expect(200);
+	expect(res.body.data.name).toBe(teacher.username);
+	expect((await get("models")).body.data.items[0].name).toBe("fixture");
+	const s = (await post("sessions", { title: "联调" })).body.data;
+	const t = await settled(
+		(await post(`sessions/${s.id}/messages`, msg("practice"))).body.data
+			.task_id,
+	);
+	expect(t.status).toBe("waiting_approval");
+	expect(t.runtime_status).toBe("awaiting_approval");
+	const item = (await get(`tasks/${t.id}/approvals`)).body.data.items[0];
+	expect(item.approval_id).toBe(t.approval_id);
+	expect(item.operation.summary).toContain("重练");
+	await post(`tasks/${t.id}/cancel`).expect(200);
+});
+test("expiry prevents execution even with the original hash", async () => {
+	const { t, path, b } = await draft(),
+		before = writes;
+	const a = await db.document.findUniqueOrThrow({
+		where: { id: t.approval_id },
+	});
+	await db.document.update({
+		where: { id: a.id },
+		data: {
+			body: { ...(a.body as object), expires_at: new Date(0).toISOString() },
+		},
+	});
+	await expirePending();
+	expect((await settled(t.id)).status).toBe("cancelled");
+	await post(path, b).expect(409);
+	expect(writes).toBe(before);
+});
+test("session continuation, attachment isolation and deletion", async () => {
+	const s = (await post("sessions", { title: "联调" }).expect(200)).body.data;
+	const first = await post(`sessions/${s.id}/messages`, msg("hello")).expect(
+		202,
+	);
+	const t = await settled(first.body.data.task_id);
+	expect(t.session_id).toBe(s.id);
+	const second = await post(`tasks/${t.id}/messages`, msg("continue")).expect(
+		202,
+	);
+	expect((await settled(second.body.data.task_id)).session_id).toBe(s.id);
+	expect((await get(`sessions/${s.id}/messages`)).body.data.items).toHaveLength(
+		4,
+	);
+	const r = await request(api)
+		.post("/api/v1/files")
+		.set(headers)
+		.set("Cookie", cookie)
+		.attach("file", Buffer.from("file"), "note.txt")
+		.expect(200);
+	const file = `files/${r.body.data.id}`;
+	await get(`${file}/content`, other).expect(404);
+	expect((await get(`${file}/content`)).body.toString()).toBe("file");
+	await request(api)
+		.delete(`/api/v1/${file}`)
+		.set(headers)
+		.set("Cookie", cookie)
+		.expect(200);
+	await get(file).expect(404);
+});
+test("space event ownership and cursor replay", async () => {
+	const s = (await post("spaces", { title: "日历" })).body.data;
+	const path = `spaces/${s.id}`;
+	const schema = (
+		await post(`${path}/schemas`, {
+			name: "计划",
+			fields: [
+				{
+					id: "field",
+					key: "topic",
+					type: "string",
+					label: "主题",
+					required: true,
+				},
+			],
+		}).expect(200)
+	).body.data;
+	await post(`${path}/views`, {
+		title: "计划",
+		type: "table",
+		schema_id: schema.id,
+		columns: [{ field_id: "field", label: "主题" }],
+	}).expect(200);
+	await get(`${path}/events`, other).expect(404);
+	const http = api.listen(0, "127.0.0.1");
+	await once(http, "listening");
+	try {
+		const reply = await fetch(
+			`http://127.0.0.1:${(http.address() as { port: number }).port}/api/v1/${path}/events`,
+			{
+				headers: { cookie, "Last-Event-ID": "1" },
+				signal: AbortSignal.timeout(2500),
+			},
+		);
+		const reader = reply.body?.getReader();
+		const frame = new TextDecoder().decode((await reader?.read())?.value);
+		expect(frame).toContain("event: view.updated");
+		expect(frame).not.toContain("schema.updated");
+		await reader?.cancel();
+	} finally {
+		http.closeAllConnections();
+		http.close();
+	}
+});
+test("registry rejects arbitrary tools and partial SSE", async () => {
+	expect(registry.some((t) => t.name === "shell")).toBe(false);
+	const stream = new Response('data: {"choices":[]}\n\n').body;
+	if (stream)
+		await expect(decode(stream, async () => {})).rejects.toMatchObject({
+			status: 502,
+		});
+});

@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String     @id @default(uuid())
+  schoolId  String
+  username  String     @unique
+  password  String
+  role      String
+  active    Boolean    @default(true)
+  sessions  Session[]
+  links     Identity[]
+  documents Document[]
+  audits    Audit[]
+}
+
+model Session {
+  hash    String   @id
+  owner   String
+  user    User     @relation(fields: [owner], references: [id])
+  expires DateTime
+
+  @@index([expires])
+}
+
+model Identity {
+  owner          String
+  user           User   @relation(fields: [owner], references: [id])
+  schoolId       String
+  system         String @db.VarChar(8)
+  externalUserId String
+  externalRole   String
+  externalScope  Json
+  credential     String @db.Text
+
+  @@id([owner, system])
+  @@unique([schoolId, system, externalUserId])
+}
+
+model ModelConfig {
+  provider        String @id
+  model           String
+  baseURL         String
+  encryptedApiKey String @db.Text
+  timeout         Int
+  maxOutputTokens Int
+  capabilities    Json
+}
+
+// Versioned user aggregates. Parent is scoped to owner on every query.
+model Document {
+  id       String      @id @default(uuid())
+  owner    String
+  user     User        @relation(fields: [owner], references: [id])
+  kind     String      @db.VarChar(24)
+  parent   String      @default("")
+  dedupe   String?     @unique @db.VarChar(64)
+  revision Int         @default(1)
+  created  DateTime    @default(now())
+  body     Json
+  bytes    Bytes?      @db.MediumBlob
+  events   TaskEvent[]
+
+  @@index([owner, kind, parent, created])
+  @@index([owner, kind, created])
+}
+
+model TaskEvent {
+  taskId    String
+  task      Document @relation(fields: [taskId], references: [id])
+  seq       Int
+  type      String
+  timestamp DateTime @default(now())
+  payload   Json
+
+  @@id([taskId, seq])
+}
+
+model Audit {
+  id      String   @id @default(uuid())
+  owner   String
+  user    User     @relation(fields: [owner], references: [id])
+  target  String
+  action  String
+  details Json
+  created DateTime @default(now())
+
+  @@index([owner, created])
+}
