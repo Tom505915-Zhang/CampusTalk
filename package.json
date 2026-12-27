@@ -1,0 +1,15 @@
+{
+  "name": "campustalk",
+  "private": true,
+  "packageManager": "pnpm@10.34.10",
+  "scripts": {
+    "test": "pnpm --filter @campustalk/api test",
+    "build": "pnpm --filter @campustalk/api build",
+    "typecheck": "pnpm --filter @campustalk/api typecheck",
+    "lint": "pnpm --filter @campustalk/api lint",
+    "dev": "pnpm --filter @campustalk/api dev",
+    "generate": "pnpm --filter @campustalk/api generate",
+    "migrate": "pnpm --filter @campustalk/api migrate",
+    "contract": "pnpm --filter @campustalk/api contract"
+  }
+}

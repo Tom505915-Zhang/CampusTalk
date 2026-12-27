@@ -1,34 +1,221 @@
-import {z} from 'zod'
-export const id=z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/), label=z.string().trim().min(1).max(120).regex(/^[^<>]+$/), rev=z.int().positive(), o=z.strictObject
-export const numbers=z.array(rev).min(1).max(50).refine(x=>new Set(x).size===x.length)
-export const field=o({id,key:id,label,type:z.enum(['string','integer','number','boolean','date','datetime','enum','reference']),required:z.boolean(),options:z.array(label).min(1).optional()})
-export const schema=o({name:label,description:label.optional(),fields:z.array(field).min(1).max(64)})
-export const view=o({title:label,type:z.enum(['text','table','chart','form','metric','list','timeline','task_progress']),schema_id:id,columns:z.array(o({field_id:id,label})).min(1).max(64)})
-export const value=z.union([z.string().max(2000),z.number(),z.boolean()])
-export const action=o({action_id:z.enum(['create_record','edit_record']),client_action_id:id,expected_revision:rev,record_id:id.optional(),arguments:z.record(id,value),kind:z.enum(['fact','inference','plan']).optional(),dependencies:z.array(id).max(32).optional()})
-export const resolve=o({decision:z.enum(['confirm','reject','correct']),expected_revision:rev,value:value.optional(),reason:label.optional()})
-export const message=o({content:z.string().trim().min(1).max(8000),client_message_id:id,model_id:id,attachments:z.array(id).max(0).optional(),reasoning_effort:z.null().optional()})
-export const decision=o({decision:z.enum(['approve','reject']),operation_hash:z.string().regex(/^sha256:[a-f0-9]{64}$/)})
-export const edit=o({expected_revision:rev,numbers,title:label.max(80)})
-export const status=z.enum(['queued','running','awaiting_approval','waiting_input','cancelling','completed','failed','cancelled','interrupted'])
-export const event=o({taskId:id,task_id:id,eventId:z.string(),seq:rev,timestamp:z.iso.datetime(),type:z.enum(['task.status','message.delta','message.completed','plan.updated','tool.started','tool.completed','tool.failed','artifact.upsert','approval.required','approval.resolved','clarification.required','schema.updated','facts.updated','view.updated','task.completed','task.failed','task.cancelled','task.interrupted']),payload:z.record(z.string(),z.unknown())})
-export const source=o({system:z.enum(['MSH','MC']),object:z.string(),queriedAt:z.iso.datetime(),scope:id,revision:z.string()})
-const base=o({id,title:label,version:rev,sources:z.array(source)})
-export const artifact=z.discriminatedUnion('type',[
-base.extend({type:z.literal('text'),data:o({text:z.string()})}),
-base.extend({type:z.literal('table'),data:o({columns:z.array(label),rows:z.array(z.array(value))})}),
-base.extend({type:z.literal('chart'),data:o({chartType:z.enum(['line','bar','pie']),categories:z.array(label),series:z.array(o({name:label,values:z.array(z.number())}))})}),
-base.extend({type:z.literal('report'),data:o({sections:z.array(o({heading:label,body:z.string()}))})}),
-base.extend({type:z.literal('draft'),data:o({title:label,numbers,assignmentId:id,classId:id})}),
-base.extend({type:z.literal('approval'),data:o({approval_id:id,operation_hash:z.string(),expires_at:z.iso.datetime()})}),
-base.extend({type:z.literal('source'),data:source})])
-export type Artifact=z.infer<typeof artifact>
-export type TaskEvent=z.infer<typeof event>
-export const login=o({username:id,password:z.string().min(1).max(256)})
-export const titleBody=o({title:label}),rename=titleBody.extend({expected_revision:rev})
-export const answer=o({content:message.shape.content,client_message_id:id})
-export const inputs:Record<string,z.ZodType>={
-'auth/login':login,sessions:titleBody,'sessions/{id}':rename,tasks:message,'sessions/{id}/messages':message,'tasks/{id}/messages':message,'tasks/{id}/drafts/{draftId}':edit,'approvals/{id}':decision,'approvals/{id}/decision':decision,'clarifications/{id}/answer':answer,spaces:titleBody,'spaces/{id}/schemas':schema,'schemas/{id}':schema.extend({expected_revision:rev}),'spaces/{id}/views':view,'views/{id}':view.extend({expected_revision:rev}),'views/{id}/actions':action,'facts/{id}/resolve':resolve}
-export const task=z.object({id,session_id:id,status,model_id:id,revision:rev,artifacts:z.array(artifact)})
-export const accepted=o({message_id:id,task_id:id,status:z.literal('queued')})
-export const fact=o({id,subject_id:id,field_id:id,value,kind:z.enum(['fact','inference','plan']),status:z.enum(['confirmed','pending','conflicted','superseded']),schema_version:rev,revision:rev,dependencies:z.array(id),evidence:z.array(o({source_type:id,source_id:id,reason:label.optional()}))})
+import { z } from "zod";
+export const id = z.string().regex(/^[a-zA-Z0-9_-]{1,100}$/),
+	label = z
+		.string()
+		.trim()
+		.min(1)
+		.max(120)
+		.regex(/^[^<>]+$/),
+	rev = z.int().positive(),
+	o = z.strictObject;
+export const numbers = z
+	.array(rev)
+	.min(1)
+	.max(50)
+	.refine((x) => new Set(x).size === x.length);
+export const field = o({
+	id,
+	key: id,
+	label,
+	type: z.enum([
+		"string",
+		"integer",
+		"number",
+		"boolean",
+		"date",
+		"datetime",
+		"enum",
+		"reference",
+	]),
+	required: z.boolean(),
+	options: z.array(label).min(1).optional(),
+});
+export const schema = o({
+	name: label,
+	description: label.optional(),
+	fields: z.array(field).min(1).max(64),
+});
+export const view = o({
+	title: label,
+	type: z.enum([
+		"text",
+		"table",
+		"chart",
+		"form",
+		"metric",
+		"list",
+		"timeline",
+		"task_progress",
+	]),
+	schema_id: id,
+	columns: z
+		.array(o({ field_id: id, label }))
+		.min(1)
+		.max(64),
+});
+export const value = z.union([z.string().max(2000), z.number(), z.boolean()]);
+export const action = o({
+	action_id: z.enum(["create_record", "edit_record"]),
+	client_action_id: id,
+	expected_revision: rev,
+	record_id: id.optional(),
+	arguments: z.record(id, value),
+	kind: z.enum(["fact", "inference", "plan"]).optional(),
+	dependencies: z.array(id).max(32).optional(),
+});
+export const resolve = o({
+	decision: z.enum(["confirm", "reject", "correct"]),
+	expected_revision: rev,
+	value: value.optional(),
+	reason: label.optional(),
+});
+export const message = o({
+	content: z.string().trim().min(1).max(8000),
+	client_message_id: id,
+	model_id: id,
+	attachments: z.array(id).max(0).optional(),
+	reasoning_effort: z.null().optional(),
+});
+export const decision = o({
+	decision: z.enum(["approve", "reject"]),
+	operation_hash: z.string().regex(/^sha256:[a-f0-9]{64}$/),
+});
+export const edit = o({
+	expected_revision: rev,
+	numbers,
+	title: label.max(80),
+});
+export const status = z.enum([
+	"queued",
+	"running",
+	"awaiting_approval",
+	"waiting_input",
+	"cancelling",
+	"completed",
+	"failed",
+	"cancelled",
+	"interrupted",
+]);
+export const event = o({
+	taskId: id,
+	task_id: id,
+	eventId: z.string(),
+	seq: rev,
+	timestamp: z.iso.datetime(),
+	type: z.enum([
+		"task.status",
+		"message.delta",
+		"message.completed",
+		"plan.updated",
+		"tool.started",
+		"tool.completed",
+		"tool.failed",
+		"artifact.upsert",
+		"approval.required",
+		"approval.resolved",
+		"clarification.required",
+		"schema.updated",
+		"facts.updated",
+		"view.updated",
+		"task.completed",
+		"task.failed",
+		"task.cancelled",
+		"task.interrupted",
+	]),
+	payload: z.record(z.string(), z.unknown()),
+});
+export const source = o({
+	system: z.enum(["MSH", "MC"]),
+	object: z.string(),
+	queriedAt: z.iso.datetime(),
+	scope: id,
+	revision: z.string(),
+});
+const base = o({ id, title: label, version: rev, sources: z.array(source) });
+export const artifact = z.discriminatedUnion("type", [
+	base.extend({ type: z.literal("text"), data: o({ text: z.string() }) }),
+	base.extend({
+		type: z.literal("table"),
+		data: o({ columns: z.array(label), rows: z.array(z.array(value)) }),
+	}),
+	base.extend({
+		type: z.literal("chart"),
+		data: o({
+			chartType: z.enum(["line", "bar", "pie"]),
+			categories: z.array(label),
+			series: z.array(o({ name: label, values: z.array(z.number()) })),
+		}),
+	}),
+	base.extend({
+		type: z.literal("report"),
+		data: o({ sections: z.array(o({ heading: label, body: z.string() })) }),
+	}),
+	base.extend({
+		type: z.literal("draft"),
+		data: o({ title: label, numbers, assignmentId: id, classId: id }),
+	}),
+	base.extend({
+		type: z.literal("approval"),
+		data: o({
+			approval_id: id,
+			operation_hash: z.string(),
+			expires_at: z.iso.datetime(),
+		}),
+	}),
+	base.extend({ type: z.literal("source"), data: source }),
+]);
+export type Artifact = z.infer<typeof artifact>;
+export type TaskEvent = z.infer<typeof event>;
+export const login = o({ username: id, password: z.string().min(1).max(256) });
+export const titleBody = o({ title: label }),
+	rename = titleBody.extend({ expected_revision: rev });
+export const answer = o({
+	content: message.shape.content,
+	client_message_id: id,
+});
+export const inputs: Record<string, z.ZodType> = {
+	"auth/login": login,
+	sessions: titleBody,
+	"sessions/{id}": rename,
+	tasks: message,
+	"sessions/{id}/messages": message,
+	"tasks/{id}/messages": message,
+	"tasks/{id}/drafts/{draftId}": edit,
+	"approvals/{id}": decision,
+	"approvals/{id}/decision": decision,
+	"clarifications/{id}/answer": answer,
+	spaces: titleBody,
+	"spaces/{id}/schemas": schema,
+	"schemas/{id}": schema.extend({ expected_revision: rev }),
+	"spaces/{id}/views": view,
+	"views/{id}": view.extend({ expected_revision: rev }),
+	"views/{id}/actions": action,
+	"facts/{id}/resolve": resolve,
+};
+export const task = z.object({
+	id,
+	session_id: id,
+	status,
+	model_id: id,
+	revision: rev,
+	artifacts: z.array(artifact),
+});
+export const accepted = o({
+	message_id: id,
+	task_id: id,
+	status: z.literal("queued"),
+});
+export const fact = o({
+	id,
+	subject_id: id,
+	field_id: id,
+	value,
+	kind: z.enum(["fact", "inference", "plan"]),
+	status: z.enum(["confirmed", "pending", "conflicted", "superseded"]),
+	schema_version: rev,
+	revision: rev,
+	dependencies: z.array(id),
+	evidence: z.array(
+		o({ source_type: id, source_id: id, reason: label.optional() }),
+	),
+});

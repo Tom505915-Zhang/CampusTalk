@@ -1,0 +1,40 @@
+{
+  "name": "@campustalk/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx --env-file-if-exists=.env src/server.ts",
+    "start": "node dist/apps/api/src/server.js",
+    "generate": "prisma generate",
+    "migrate": "prisma migrate deploy",
+    "contract": "tsx src/contract.ts",
+    "test": "vitest run",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome lint src tests ../../packages/contracts/src",
+    "provision": "tsx --env-file-if-exists=.env src/provision.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "6.19.2",
+    "express": "^5.2.1",
+    "zod": "^4.3.0",
+    "helmet": "^8.1.0",
+    "express-rate-limit": "^8.2.1",
+    "multer": "^2.1.1",
+    "cookie": "^1.1.1",
+    "eventsource-parser": "^3.0.6"
+  },
+  "devDependencies": {
+    "prisma": "6.19.2",
+    "typescript": "~5.9.3",
+    "tsx": "^4.21.0",
+    "vitest": "^4.0.18",
+    "supertest": "^7.2.2",
+    "@types/supertest": "^6.0.3",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.0.0",
+    "@types/multer": "^2.0.0",
+    "@biomejs/biome": "^2.4.0",
+    "yaml": "^2.8.2"
+  }
+}
