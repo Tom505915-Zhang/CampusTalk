@@ -62,4 +62,3 @@ GitHub Actions 校验 PR 和镜像构建，不自动推送生产。生产目标�
 - 草案中的 Tom505915-Zhang/Codex.cpp 返回 404。实际参考 turtlelnc/Codex.cpp 41a95cc500b8b28b16631a42181b413cf02bf31a。参考 codex_api.inc 的增量工具参数、codex_context.inc 的上下文预算和 codex.cpp 的轮次执行。独立实现 TypeScript 工具白名单及任务事件。无 Shell、插件、文件浏览、任意网络或 SQL 工具。
 
 从 apps/api 运行 `node --env-file=.env.test.local --import tsx tests/campus-smoke.ts <MSH临时副本> <MC临时副本>`，要求两份锁定源码已装后端依赖，使用仓库夹具。模型在线探测需设置明确的 BASE_URL、API_KEY、MODEL 和应用密钥，执行 `node --env-file=.env --import tsx tests/model-smoke.ts openai`，可替换为 deepseek、qwen、compatible。只发送固定 ping 探测，会产生供应商费用。
-

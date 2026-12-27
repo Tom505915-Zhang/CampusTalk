@@ -21,6 +21,10 @@ jobs:
       DATABASE_URL: mysql://root@127.0.0.1:3306/campustalk_test
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          persist-credentials: false
+      - run: test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -31,3 +35,4 @@ jobs:
       - run: pnpm lint && pnpm typecheck && pnpm test && pnpm build
       - run: pnpm audit --audit-level high
       - run: docker build -f apps/api/Dockerfile .
+
