@@ -1,0 +1,159 @@
+import { z } from "zod";
+export const id = z
+  .string()
+  .min(1)
+  .max(512)
+  .refine(
+    (x) => ![".", "..", "__proto__", "constructor", "prototype"].includes(x),
+  );
+const rev = z.int().nonnegative();
+export const scalar = z.union([z.string(), z.number(), z.boolean(), z.null()]);
+export type Value = z.infer<typeof scalar>;
+export const named = z.object({ id, name: z.string() });
+export const session = z.object({
+  id,
+  title: z.string(),
+  revision: rev.optional(),
+});
+export const message = z.object({
+  id,
+  content: z.string(),
+  role: z.enum(["user", "assistant"]),
+});
+export const model = named.extend({
+  reasoning_efforts: z.array(z.string()).default([]),
+});
+export const integration = named.extend({ status: z.string() });
+export const states = {
+  queued: "排队中",
+  running: "执行中",
+  waiting_approval: "等待审批",
+  waiting_input: "等待补充",
+  cancelling: "停止中",
+  completed: "已完成",
+  failed: "失败",
+  cancelled: "已停止",
+  interrupted: "意外中断",
+};
+export const status = z.enum(statesKeys());
+function statesKeys() {
+  return Object.keys(states) as (keyof typeof states)[];
+}
+export const approval = z.object({
+  approval_id: id,
+  operation: z.object({
+    tool_id: id,
+    summary: z.string(),
+    arguments: z.record(z.string(), z.unknown()),
+  }),
+  operation_hash: id,
+  expires_at: z.iso.datetime(),
+});
+export const clarification = z.object({
+  clarification_id: id,
+  question: z.string(),
+});
+export const task = z.object({
+  id,
+  session_id: id.optional(),
+  status,
+  last_seq: rev.optional(),
+  clarification: clarification.optional(),
+  result: z.unknown().optional(),
+  error: z.unknown().optional(),
+});
+export type Task = z.infer<typeof task>;
+export const field = z.object({
+  id,
+  key: id,
+  label: z.string(),
+  type: z.enum([
+    "string",
+    "integer",
+    "number",
+    "boolean",
+    "date",
+    "datetime",
+    "enum",
+    "reference",
+  ]),
+  required: z.boolean(),
+  options: z.array(z.string()).optional(),
+});
+export type Field = z.infer<typeof field>;
+export const schema = named.extend({
+  space_id: id,
+  version: rev,
+  fields: z
+    .array(field)
+    .refine((fs) => new Set(fs.map((f) => f.id)).size === fs.length),
+});
+export const kinds = { fact: "事实", inference: "AI 推断", plan: "计划" };
+export const statuses = {
+  confirmed: "已确认",
+  pending: "待确认",
+  conflicted: "有冲突",
+  superseded: "已取代",
+};
+export const fact = z.object({
+  id,
+  subject_id: id,
+  field_id: id,
+  value: scalar,
+  kind: z.enum(["fact", "inference", "plan"]),
+  status: z.enum(["confirmed", "pending", "conflicted", "superseded"]),
+  schema_version: rev,
+  revision: rev,
+  dependencies: z.array(id),
+  evidence: z.array(z.object({ source_type: id, source_id: id })),
+});
+export type Fact = z.infer<typeof fact>;
+export const view = z.object({
+  id,
+  space_id: id,
+  type: z.string().min(1),
+  title: z.string(),
+  schema_id: id,
+  schema_version: rev,
+  revision: rev,
+  columns: z
+    .array(
+      z.object({
+        field_id: id,
+        label: z.string(),
+        unit: z.string().optional(),
+      }),
+    )
+    .default([]),
+  actions: z
+    .array(z.object({ id, label: z.string(), requires_approval: z.boolean() }))
+    .default([]),
+  chart_type: z.enum(["line", "bar", "pie"]).optional(),
+  unit: z.string().optional(),
+});
+export type View = z.infer<typeof view>;
+export const row = z.object({
+  id,
+  values: z.record(id, scalar),
+  facts: z.array(fact).default([]),
+});
+export type Row = z.infer<typeof row>;
+export function valid(f: Field, v: Value) {
+  if (v === null || v === "") return !f.required;
+  switch (f.type) {
+    case "boolean":
+      return typeof v === "boolean";
+    case "number":
+      return typeof v === "number" && Number.isFinite(v);
+    case "integer":
+      return Number.isSafeInteger(v);
+    case "enum":
+      return typeof v === "string" && !!f.options?.includes(v);
+    case "date":
+      return z.iso.date().safeParse(v).success;
+    case "datetime":
+      return z.iso.datetime({ offset: true }).safeParse(v).success;
+    default:
+      return typeof v === "string" && !!v.trim();
+  }
+}
