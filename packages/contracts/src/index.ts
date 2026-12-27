@@ -177,8 +177,24 @@ export const answer = z.union([
 		client_message_id: id,
 	}),
 ]);
+export const account = login.extend({ password: z.string().min(12).max(256) });
+export const register = z.discriminatedUnion("kind", [
+	account.extend({ kind: z.literal("school"), schoolName: label }),
+	account.extend({ kind: z.literal("teacher") }),
+]);
+export const binding = o({
+	code: z
+		.string()
+		.trim()
+		.toUpperCase()
+		.regex(/^[A-F0-9]{16}$/),
+});
 export const inputs: Record<string, z.ZodType> = {
 	"auth/login": login,
+	"auth/register": register,
+	"school/teachers": account,
+	"school/invite": o({}),
+	"school/bind": binding,
 	sessions: titleBody,
 	"sessions/{id}": rename,
 	tasks: message,

@@ -96,6 +96,15 @@ const outputs: Record<string, z.ZodType> = {
 		attachments: z.boolean(),
 	}),
 	"auth/login": profile,
+	"auth/register": profile,
+	school: z.object({
+		name: z.string().nullable(),
+		admin: z.boolean(),
+		canBind: z.boolean(),
+	}),
+	"school/teachers": z.object({ username: c.id }),
+	"school/invite": z.object({ code: z.string(), expiresAt: z.iso.datetime() }),
+	"school/bind": z.object({ name: z.string() }),
 	"auth/me": profile,
 	sessions: named,
 	"sessions/{id}": named,
@@ -149,6 +158,7 @@ for (const [method, names] of Object.entries({
 		"health",
 		"capabilities",
 		"auth/me",
+		"school",
 		"sessions/{id}",
 		"tasks/{id}",
 		"tasks/{id}/events",
@@ -222,7 +232,9 @@ for (const [method, names] of Object.entries({
 		const route = paths[`/${p}`];
 		route[method] = {
 			operationId: `${method}_${p.replaceAll(/[{}]/g, "").replaceAll("/", "_")}`,
-			security: ["health", "auth/login"].includes(p) ? [] : [{ session: [] }],
+			security: ["health", "auth/login", "auth/register"].includes(p)
+				? []
+				: [{ session: [] }],
 			parameters: [
 				...Array.from(p.matchAll(/\{(\w+)\}/g), (m) => ({
 					name: m[1],

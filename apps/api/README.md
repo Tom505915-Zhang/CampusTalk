@@ -12,7 +12,9 @@ pnpm dev
 curl http://127.0.0.1:3001/api/v1/health
 ```
 
-创建用户前在当前终端安全注入 CT_USERNAME、CT_PASSWORD（至少 12 字符）、CT_SCHOOL、CT_ROLE（TEACHER、STUDENT、SCHOOL_ADMIN 或 SYSTEM_ADMIN）。执行 `pnpm --filter @campustalk/api provision`，完成后清除临时环境变量。无公开注册、默认管理员或预置密码。角色权限矩阵位于 src/core.ts。学生可操作自己的会话、任务及空间，上游 staff 接口对学生关闭。
+登录页可注册学校及其管理员。教师可以自行注册，学校管理员也可在校园集成中创建教师账号。管理员生成的学校邀请码有效期 24 小时，使用一次或重新生成后失效。教师登录后在校园集成中输入邀请码。已绑定学校或已有外部身份的教师不能通过邀请码转校。学校名称由注册人填写，不代表经过认证。MSH 和 MC 需按下节独立授权。
+
+通过命令行创建用户前在当前终端安全注入 CT_USERNAME、CT_PASSWORD（至少 12 字符）、CT_SCHOOL、CT_ROLE（TEACHER、STUDENT、SCHOOL_ADMIN 或 SYSTEM_ADMIN）。执行 `pnpm --filter @campustalk/api provision`，完成后清除临时环境变量。无默认管理员或预置密码。角色权限矩阵位于 src/core.ts。学生可操作自己的会话、任务及空间，上游 staff 接口对学生关闭。
 
 ## 接入上游
 

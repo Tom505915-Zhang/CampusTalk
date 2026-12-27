@@ -545,3 +545,37 @@ test("registry rejects arbitrary tools and partial SSE", async () => {
 			status: 502,
 		});
 });
+
+test("school creates an unbound teacher and invitations are single-use", async () => {
+	const admin = (
+		await post(
+			"auth/register",
+			{ username: uid(), password: pw, kind: "school", schoolName: "测试学校" },
+			"",
+		).expect(200)
+	).headers["set-cookie"][0].split(";")[0];
+	const username = uid();
+	await post("school/teachers", { username, password: pw }, admin).expect(200);
+	const first = await login(username);
+	const second = (
+		await post(
+			"auth/register",
+			{ username: uid(), password: pw, kind: "teacher" },
+			"",
+		).expect(200)
+	).headers["set-cookie"][0].split(";")[0];
+	expect((await get("school", first)).body.data.canBind).toBe(true);
+	await post("school/invite", {}, first).expect(403);
+	const issue = async () =>
+		(await post("school/invite", {}, admin).expect(200)).body.data.code;
+	const old = await issue();
+	const code = await issue();
+	await post("school/bind", { code: old }, first).expect(422);
+	const results = await Promise.all(
+		[first, second].map((token) => post("school/bind", { code }, token)),
+	);
+	expect(results.map((r) => r.status).sort()).toEqual([200, 422]);
+	const winner = results[0].status === 200 ? first : second;
+	expect((await get("school", winner)).body.data.name).toBe("测试学校");
+	await post("school/bind", { code: await issue() }, winner).expect(403);
+});

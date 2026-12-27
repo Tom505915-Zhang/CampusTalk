@@ -25,40 +25,8 @@ import { Space } from "./Space";
 import { Chat } from "./Chat";
 import { TaskPanel } from "./Task";
 import "./style.css";
-function Login({ refresh }: { refresh: () => void }) {
-  const { busy, error, run } = useWrite(refresh);
-  return (
-    <form
-      className="login panel"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const body = Object.fromEntries(new FormData(e.currentTarget));
-        void run(async () => {
-          await request("/auth/login", z.object({}), body);
-        });
-      }}
-    >
-      <h1>登录 CampusTalk</h1>
-      <label>
-        校园账号
-        <input required autoComplete="username" name="username" />
-      </label>
-      <label>
-        密码
-        <input
-          required
-          type="password"
-          autoComplete="current-password"
-          name="password"
-        />
-      </label>
-      {error && <p role="alert">{error}</p>}
-      <button className="primary" disabled={busy}>
-        登录
-      </button>
-    </form>
-  );
-}
+import { Login, SchoolPanel } from "./School";
+import "./school.css";
 type Route = {
   page: "空间" | "AI 会话" | "任务中心" | "校园集成";
   id?: string;
@@ -102,11 +70,16 @@ function App() {
   );
 }
 function Workspace({ user, reset }: { user: string; reset: () => void }) {
+  useEffect(() => {
+    sessionStorage.removeItem("openCampus");
+  }, []);
   const [conflict, notify] = useState(false);
   const menuRef = useRef<HTMLElement>(null);
   const [version, update] = useState(0);
   const refresh = useCallback(() => update((n) => n + 1), []);
-  const [route, select] = useState<Route>({ page: "空间" }),
+  const [route, select] = useState<Route>(() => ({
+      page: sessionStorage.getItem("openCampus") ? "校园集成" : "空间",
+    })),
     [menu, toggle] = useState(false),
     [dialog, prompt] = useState(""),
     [newTask, follow] = useState<Task>();
@@ -340,7 +313,10 @@ function Workspace({ user, reset }: { user: string; reset: () => void }) {
               {...live}
             />
           ) : route.page === "校园集成" ? (
-            <Integrations {...live} />
+            <div className="campusGrid">
+              <SchoolPanel {...live} />
+              <Integrations {...live} />
+            </div>
           ) : !tasks.data && !tasks.error ? (
             <p>正在加载任务…</p>
           ) : !queue.length && tasks.data ? (
@@ -372,7 +348,11 @@ function Workspace({ user, reset }: { user: string; reset: () => void }) {
               ).trim();
               void run(async () => {
                 if (dialog === "创建空间" && name) {
-                  const s = await request("/spaces", named, { name });
+                  const s = await request(
+                    "/spaces",
+                    z.object({ id: named.shape.id }),
+                    { title: name },
+                  );
                   go({ page: "空间", id: s.id });
                 } else if (current) {
                   const remove = dialog === "删除会话";
@@ -434,7 +414,13 @@ function Integrations({
                 <Plug />
                 {i.name}
               </h2>
-              <p>{i.status}</p>
+              <p>
+                {i.status === "configured"
+                  ? "已配置"
+                  : i.status === "disconnected"
+                    ? "未连接 · 需单独授权"
+                    : i.status}
+              </p>
             </section>
           ))
         ) : (
