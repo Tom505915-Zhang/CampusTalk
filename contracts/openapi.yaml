@@ -1,0 +1,4219 @@
+openapi: 3.1.0
+info:
+  title: CampusTalk Gateway
+  version: 0.1.0
+servers:
+  - url: /api/v1
+paths:
+  /sessions:
+    get:
+      operationId: get_sessions
+      security:
+        - session: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - next_cursor
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                      next_cursor:
+                        type:
+                          - string
+                          - "null"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      operationId: post_sessions
+      security:
+        - session: []
+      parameters:
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                  pattern: ^[^<>]+$
+              required:
+                - title
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /sessions/{id}/messages:
+    get:
+      operationId: get_sessions_id_messages
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - next_cursor
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                      next_cursor:
+                        type:
+                          - string
+                          - "null"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      operationId: post_sessions_id_messages
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+                  minLength: 1
+                  maxLength: 8000
+                client_message_id:
+                  type: string
+                  pattern: ^[a-zA-Z0-9_-]{1,100}$
+                model_id:
+                  type: string
+                  pattern: ^[a-zA-Z0-9_-]{1,100}$
+                attachments:
+                  maxItems: 0
+                  type: array
+                  items:
+                    type: string
+                    pattern: ^[a-zA-Z0-9_-]{1,100}$
+                reasoning_effort:
+                  type: "null"
+              required:
+                - content
+                - client_message_id
+                - model_id
+              additionalProperties: false
+      responses:
+        "202":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/Accepted"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /tasks:
+    get:
+      operationId: get_tasks
+      security:
+        - session: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - next_cursor
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Task"
+                      next_cursor:
+                        type:
+                          - string
+                          - "null"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      operationId: post_tasks
+      security:
+        - session: []
+      parameters:
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+                  minLength: 1
+                  maxLength: 8000
+                client_message_id:
+                  type: string
+                  pattern: ^[a-zA-Z0-9_-]{1,100}$
+                model_id:
+                  type: string
+                  pattern: ^[a-zA-Z0-9_-]{1,100}$
+                attachments:
+                  maxItems: 0
+                  type: array
+                  items:
+                    type: string
+                    pattern: ^[a-zA-Z0-9_-]{1,100}$
+                reasoning_effort:
+                  type: "null"
+              required:
+                - content
+                - client_message_id
+                - model_id
+              additionalProperties: false
+      responses:
+        "202":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/Accepted"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /tasks/{id}/approvals:
+    get:
+      operationId: get_tasks_id_approvals
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - next_cursor
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                      next_cursor:
+                        type:
+                          - string
+                          - "null"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /models:
+    get:
+      operationId: get_models
+      security:
+        - session: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - next_cursor
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                      next_cursor:
+                        type:
+                          - string
+                          - "null"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /integrations:
+    get:
+      operationId: get_integrations
+      security:
+        - session: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - next_cursor
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                      next_cursor:
+                        type:
+                          - string
+                          - "null"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /tools:
+    get:
+      operationId: get_tools
+      security:
+        - session: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - next_cursor
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                      next_cursor:
+                        type:
+                          - string
+                          - "null"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /spaces:
+    get:
+      operationId: get_spaces
+      security:
+        - session: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - next_cursor
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                      next_cursor:
+                        type:
+                          - string
+                          - "null"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      operationId: post_spaces
+      security:
+        - session: []
+      parameters:
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                  pattern: ^[^<>]+$
+              required:
+                - title
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /spaces/{id}/schemas:
+    get:
+      operationId: get_spaces_id_schemas
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - next_cursor
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Schema"
+                      next_cursor:
+                        type:
+                          - string
+                          - "null"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      operationId: post_spaces_id_schemas
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                  pattern: ^[^<>]+$
+                description:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                  pattern: ^[^<>]+$
+                fields:
+                  minItems: 1
+                  maxItems: 64
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        pattern: ^[a-zA-Z0-9_-]{1,100}$
+                      key:
+                        type: string
+                        pattern: ^[a-zA-Z0-9_-]{1,100}$
+                      label:
+                        type: string
+                        minLength: 1
+                        maxLength: 120
+                        pattern: ^[^<>]+$
+                      type:
+                        type: string
+                        enum:
+                          - string
+                          - integer
+                          - number
+                          - boolean
+                          - date
+                          - datetime
+                          - enum
+                          - reference
+                      required:
+                        type: boolean
+                      options:
+                        minItems: 1
+                        type: array
+                        items:
+                          type: string
+                          minLength: 1
+                          maxLength: 120
+                          pattern: ^[^<>]+$
+                    required:
+                      - id
+                      - key
+                      - label
+                      - type
+                      - required
+                    additionalProperties: false
+              required:
+                - name
+                - fields
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/Schema"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /spaces/{id}/records:
+    get:
+      operationId: get_spaces_id_records
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - next_cursor
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                      next_cursor:
+                        type:
+                          - string
+                          - "null"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /spaces/{id}/views:
+    get:
+      operationId: get_spaces_id_views
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - next_cursor
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/View"
+                      next_cursor:
+                        type:
+                          - string
+                          - "null"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      operationId: post_spaces_id_views
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                  pattern: ^[^<>]+$
+                type:
+                  type: string
+                  enum:
+                    - text
+                    - table
+                    - chart
+                    - form
+                    - metric
+                    - list
+                    - timeline
+                    - task_progress
+                schema_id:
+                  type: string
+                  pattern: ^[a-zA-Z0-9_-]{1,100}$
+                columns:
+                  minItems: 1
+                  maxItems: 64
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      field_id:
+                        type: string
+                        pattern: ^[a-zA-Z0-9_-]{1,100}$
+                      label:
+                        type: string
+                        minLength: 1
+                        maxLength: 120
+                        pattern: ^[^<>]+$
+                    required:
+                      - field_id
+                      - label
+                    additionalProperties: false
+              required:
+                - title
+                - type
+                - schema_id
+                - columns
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/View"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /spaces/{id}/pending:
+    get:
+      operationId: get_spaces_id_pending
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - next_cursor
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Fact"
+                      next_cursor:
+                        type:
+                          - string
+                          - "null"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /views/{id}/data:
+    get:
+      operationId: get_views_id_data
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - next_cursor
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                      next_cursor:
+                        type:
+                          - string
+                          - "null"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /facts/{id}/history:
+    get:
+      operationId: get_facts_id_history
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 50
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+                    required:
+                      - items
+                      - next_cursor
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: "#/components/schemas/Fact"
+                      next_cursor:
+                        type:
+                          - string
+                          - "null"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /health:
+    get:
+      operationId: get_health
+      security: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /capabilities:
+    get:
+      operationId: get_capabilities
+      security:
+        - session: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /auth/me:
+    get:
+      operationId: get_auth_me
+      security:
+        - session: []
+      parameters: []
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /sessions/{id}:
+    get:
+      operationId: get_sessions_id
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: patch_sessions_id
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                  pattern: ^[^<>]+$
+                expected_revision:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 9007199254740991
+              required:
+                - title
+                - expected_revision
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      operationId: delete_sessions_id
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /tasks/{id}:
+    get:
+      operationId: get_tasks_id
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/Task"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /tasks/{id}/events:
+    get:
+      operationId: get_tasks_id_events
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - in: header
+          name: Last-Event-ID
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              x-event-schema:
+                $ref: "#/components/schemas/TaskEvent"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /tools/{id}:
+    get:
+      operationId: get_tools_id
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /spaces/{id}:
+    get:
+      operationId: get_spaces_id
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /views/{id}:
+    get:
+      operationId: get_views_id
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/View"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      operationId: patch_views_id
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                  pattern: ^[^<>]+$
+                type:
+                  type: string
+                  enum:
+                    - text
+                    - table
+                    - chart
+                    - form
+                    - metric
+                    - list
+                    - timeline
+                    - task_progress
+                schema_id:
+                  type: string
+                  pattern: ^[a-zA-Z0-9_-]{1,100}$
+                columns:
+                  minItems: 1
+                  maxItems: 64
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      field_id:
+                        type: string
+                        pattern: ^[a-zA-Z0-9_-]{1,100}$
+                      label:
+                        type: string
+                        minLength: 1
+                        maxLength: 120
+                        pattern: ^[^<>]+$
+                    required:
+                      - field_id
+                      - label
+                    additionalProperties: false
+                expected_revision:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 9007199254740991
+              required:
+                - title
+                - type
+                - schema_id
+                - columns
+                - expected_revision
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/View"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /files/{id}:
+    get:
+      operationId: get_files_id
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      operationId: delete_files_id
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /files/{id}/content:
+    get:
+      operationId: get_files_id_content
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /auth/login:
+    post:
+      operationId: post_auth_login
+      security: []
+      parameters:
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                  pattern: ^[a-zA-Z0-9_-]{1,100}$
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 256
+              required:
+                - username
+                - password
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /tasks/{id}/messages:
+    post:
+      operationId: post_tasks_id_messages
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+                  minLength: 1
+                  maxLength: 8000
+                client_message_id:
+                  type: string
+                  pattern: ^[a-zA-Z0-9_-]{1,100}$
+                model_id:
+                  type: string
+                  pattern: ^[a-zA-Z0-9_-]{1,100}$
+                attachments:
+                  maxItems: 0
+                  type: array
+                  items:
+                    type: string
+                    pattern: ^[a-zA-Z0-9_-]{1,100}$
+                reasoning_effort:
+                  type: "null"
+              required:
+                - content
+                - client_message_id
+                - model_id
+              additionalProperties: false
+      responses:
+        "202":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/Accepted"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /approvals/{id}:
+    post:
+      operationId: post_approvals_id
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                decision:
+                  type: string
+                  enum:
+                    - approve
+                    - reject
+                operation_hash:
+                  type: string
+                  pattern: ^sha256:[a-f0-9]{64}$
+              required:
+                - decision
+                - operation_hash
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /approvals/{id}/decision:
+    post:
+      operationId: post_approvals_id_decision
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                decision:
+                  type: string
+                  enum:
+                    - approve
+                    - reject
+                operation_hash:
+                  type: string
+                  pattern: ^sha256:[a-f0-9]{64}$
+              required:
+                - decision
+                - operation_hash
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /clarifications/{id}/answer:
+    post:
+      operationId: post_clarifications_id_answer
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+                  minLength: 1
+                  maxLength: 8000
+                client_message_id:
+                  type: string
+                  pattern: ^[a-zA-Z0-9_-]{1,100}$
+              required:
+                - content
+                - client_message_id
+              additionalProperties: false
+      responses:
+        "202":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/Accepted"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /views/{id}/actions:
+    post:
+      operationId: post_views_id_actions
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action_id:
+                  type: string
+                  enum:
+                    - create_record
+                    - edit_record
+                client_action_id:
+                  type: string
+                  pattern: ^[a-zA-Z0-9_-]{1,100}$
+                expected_revision:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 9007199254740991
+                record_id:
+                  type: string
+                  pattern: ^[a-zA-Z0-9_-]{1,100}$
+                arguments:
+                  type: object
+                  propertyNames:
+                    type: string
+                    pattern: ^[a-zA-Z0-9_-]{1,100}$
+                  additionalProperties:
+                    anyOf:
+                      - type: string
+                        maxLength: 2000
+                      - type: number
+                      - type: boolean
+                kind:
+                  type: string
+                  enum:
+                    - fact
+                    - inference
+                    - plan
+                dependencies:
+                  maxItems: 32
+                  type: array
+                  items:
+                    type: string
+                    pattern: ^[a-zA-Z0-9_-]{1,100}$
+              required:
+                - action_id
+                - client_action_id
+                - expected_revision
+                - arguments
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /facts/{id}/resolve:
+    post:
+      operationId: post_facts_id_resolve
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                decision:
+                  type: string
+                  enum:
+                    - confirm
+                    - reject
+                    - correct
+                expected_revision:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 9007199254740991
+                value:
+                  anyOf:
+                    - type: string
+                      maxLength: 2000
+                    - type: number
+                    - type: boolean
+                reason:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                  pattern: ^[^<>]+$
+              required:
+                - decision
+                - expected_revision
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/Fact"
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /auth/logout:
+    post:
+      operationId: post_auth_logout
+      security:
+        - session: []
+      parameters:
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /tasks/{id}/cancel:
+    post:
+      operationId: post_tasks_id_cancel
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /files:
+    post:
+      operationId: post_files
+      security:
+        - session: []
+      parameters:
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /schemas/{id}:
+    patch:
+      operationId: patch_schemas_id
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                  pattern: ^[^<>]+$
+                description:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                  pattern: ^[^<>]+$
+                fields:
+                  minItems: 1
+                  maxItems: 64
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        pattern: ^[a-zA-Z0-9_-]{1,100}$
+                      key:
+                        type: string
+                        pattern: ^[a-zA-Z0-9_-]{1,100}$
+                      label:
+                        type: string
+                        minLength: 1
+                        maxLength: 120
+                        pattern: ^[^<>]+$
+                      type:
+                        type: string
+                        enum:
+                          - string
+                          - integer
+                          - number
+                          - boolean
+                          - date
+                          - datetime
+                          - enum
+                          - reference
+                      required:
+                        type: boolean
+                      options:
+                        minItems: 1
+                        type: array
+                        items:
+                          type: string
+                          minLength: 1
+                          maxLength: 120
+                          pattern: ^[^<>]+$
+                    required:
+                      - id
+                      - key
+                      - label
+                      - type
+                      - required
+                    additionalProperties: false
+                expected_revision:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 9007199254740991
+              required:
+                - name
+                - fields
+                - expected_revision
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /tasks/{id}/drafts/{draftId}:
+    patch:
+      operationId: patch_tasks_id_drafts_draftId
+      security:
+        - session: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - name: draftId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        - in: header
+          name: X-CampusTalk
+          required: true
+          schema:
+            const: "1"
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expected_revision:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 9007199254740991
+                numbers:
+                  minItems: 1
+                  maxItems: 50
+                  type: array
+                  items:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                  pattern: ^[^<>]+$
+              required:
+                - expected_revision
+                - numbers
+                - title
+              additionalProperties: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - ok
+                  - request_id
+                  - requestId
+                  - data
+                properties:
+                  ok:
+                    const: true
+                  request_id:
+                    type: string
+                  requestId:
+                    type: string
+                  data:
+                    type: object
+        default:
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: ct
+  schemas:
+    Task:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+        session_id:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+        status:
+          type: string
+          enum:
+            - queued
+            - running
+            - awaiting_approval
+            - waiting_input
+            - cancelling
+            - completed
+            - failed
+            - cancelled
+            - interrupted
+        model_id:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+        revision:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+        artifacts:
+          type: array
+          items:
+            oneOf:
+              - type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[a-zA-Z0-9_-]{1,100}$
+                  title:
+                    type: string
+                    minLength: 1
+                    maxLength: 120
+                    pattern: ^[^<>]+$
+                  version:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  sources:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        system:
+                          type: string
+                          enum:
+                            - MSH
+                            - MC
+                        object:
+                          type: string
+                        queriedAt:
+                          type: string
+                          format: date-time
+                          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                        scope:
+                          type: string
+                          pattern: ^[a-zA-Z0-9_-]{1,100}$
+                        revision:
+                          type: string
+                      required:
+                        - system
+                        - object
+                        - queriedAt
+                        - scope
+                        - revision
+                      additionalProperties: false
+                  type:
+                    type: string
+                    const: text
+                  data:
+                    type: object
+                    properties:
+                      text:
+                        type: string
+                    required:
+                      - text
+                    additionalProperties: false
+                required:
+                  - id
+                  - title
+                  - version
+                  - sources
+                  - type
+                  - data
+                additionalProperties: false
+              - type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[a-zA-Z0-9_-]{1,100}$
+                  title:
+                    type: string
+                    minLength: 1
+                    maxLength: 120
+                    pattern: ^[^<>]+$
+                  version:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  sources:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        system:
+                          type: string
+                          enum:
+                            - MSH
+                            - MC
+                        object:
+                          type: string
+                        queriedAt:
+                          type: string
+                          format: date-time
+                          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                        scope:
+                          type: string
+                          pattern: ^[a-zA-Z0-9_-]{1,100}$
+                        revision:
+                          type: string
+                      required:
+                        - system
+                        - object
+                        - queriedAt
+                        - scope
+                        - revision
+                      additionalProperties: false
+                  type:
+                    type: string
+                    const: table
+                  data:
+                    type: object
+                    properties:
+                      columns:
+                        type: array
+                        items:
+                          type: string
+                          minLength: 1
+                          maxLength: 120
+                          pattern: ^[^<>]+$
+                      rows:
+                        type: array
+                        items:
+                          type: array
+                          items:
+                            anyOf:
+                              - type: string
+                                maxLength: 2000
+                              - type: number
+                              - type: boolean
+                    required:
+                      - columns
+                      - rows
+                    additionalProperties: false
+                required:
+                  - id
+                  - title
+                  - version
+                  - sources
+                  - type
+                  - data
+                additionalProperties: false
+              - type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[a-zA-Z0-9_-]{1,100}$
+                  title:
+                    type: string
+                    minLength: 1
+                    maxLength: 120
+                    pattern: ^[^<>]+$
+                  version:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  sources:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        system:
+                          type: string
+                          enum:
+                            - MSH
+                            - MC
+                        object:
+                          type: string
+                        queriedAt:
+                          type: string
+                          format: date-time
+                          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                        scope:
+                          type: string
+                          pattern: ^[a-zA-Z0-9_-]{1,100}$
+                        revision:
+                          type: string
+                      required:
+                        - system
+                        - object
+                        - queriedAt
+                        - scope
+                        - revision
+                      additionalProperties: false
+                  type:
+                    type: string
+                    const: chart
+                  data:
+                    type: object
+                    properties:
+                      chartType:
+                        type: string
+                        enum:
+                          - line
+                          - bar
+                          - pie
+                      categories:
+                        type: array
+                        items:
+                          type: string
+                          minLength: 1
+                          maxLength: 120
+                          pattern: ^[^<>]+$
+                      series:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            name:
+                              type: string
+                              minLength: 1
+                              maxLength: 120
+                              pattern: ^[^<>]+$
+                            values:
+                              type: array
+                              items:
+                                type: number
+                          required:
+                            - name
+                            - values
+                          additionalProperties: false
+                    required:
+                      - chartType
+                      - categories
+                      - series
+                    additionalProperties: false
+                required:
+                  - id
+                  - title
+                  - version
+                  - sources
+                  - type
+                  - data
+                additionalProperties: false
+              - type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[a-zA-Z0-9_-]{1,100}$
+                  title:
+                    type: string
+                    minLength: 1
+                    maxLength: 120
+                    pattern: ^[^<>]+$
+                  version:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  sources:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        system:
+                          type: string
+                          enum:
+                            - MSH
+                            - MC
+                        object:
+                          type: string
+                        queriedAt:
+                          type: string
+                          format: date-time
+                          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                        scope:
+                          type: string
+                          pattern: ^[a-zA-Z0-9_-]{1,100}$
+                        revision:
+                          type: string
+                      required:
+                        - system
+                        - object
+                        - queriedAt
+                        - scope
+                        - revision
+                      additionalProperties: false
+                  type:
+                    type: string
+                    const: report
+                  data:
+                    type: object
+                    properties:
+                      sections:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            heading:
+                              type: string
+                              minLength: 1
+                              maxLength: 120
+                              pattern: ^[^<>]+$
+                            body:
+                              type: string
+                          required:
+                            - heading
+                            - body
+                          additionalProperties: false
+                    required:
+                      - sections
+                    additionalProperties: false
+                required:
+                  - id
+                  - title
+                  - version
+                  - sources
+                  - type
+                  - data
+                additionalProperties: false
+              - type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[a-zA-Z0-9_-]{1,100}$
+                  title:
+                    type: string
+                    minLength: 1
+                    maxLength: 120
+                    pattern: ^[^<>]+$
+                  version:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  sources:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        system:
+                          type: string
+                          enum:
+                            - MSH
+                            - MC
+                        object:
+                          type: string
+                        queriedAt:
+                          type: string
+                          format: date-time
+                          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                        scope:
+                          type: string
+                          pattern: ^[a-zA-Z0-9_-]{1,100}$
+                        revision:
+                          type: string
+                      required:
+                        - system
+                        - object
+                        - queriedAt
+                        - scope
+                        - revision
+                      additionalProperties: false
+                  type:
+                    type: string
+                    const: draft
+                  data:
+                    type: object
+                    properties:
+                      title:
+                        type: string
+                        minLength: 1
+                        maxLength: 120
+                        pattern: ^[^<>]+$
+                      numbers:
+                        minItems: 1
+                        maxItems: 50
+                        type: array
+                        items:
+                          type: integer
+                          exclusiveMinimum: 0
+                          maximum: 9007199254740991
+                      assignmentId:
+                        type: string
+                        pattern: ^[a-zA-Z0-9_-]{1,100}$
+                      classId:
+                        type: string
+                        pattern: ^[a-zA-Z0-9_-]{1,100}$
+                    required:
+                      - title
+                      - numbers
+                      - assignmentId
+                      - classId
+                    additionalProperties: false
+                required:
+                  - id
+                  - title
+                  - version
+                  - sources
+                  - type
+                  - data
+                additionalProperties: false
+              - type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[a-zA-Z0-9_-]{1,100}$
+                  title:
+                    type: string
+                    minLength: 1
+                    maxLength: 120
+                    pattern: ^[^<>]+$
+                  version:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  sources:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        system:
+                          type: string
+                          enum:
+                            - MSH
+                            - MC
+                        object:
+                          type: string
+                        queriedAt:
+                          type: string
+                          format: date-time
+                          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                        scope:
+                          type: string
+                          pattern: ^[a-zA-Z0-9_-]{1,100}$
+                        revision:
+                          type: string
+                      required:
+                        - system
+                        - object
+                        - queriedAt
+                        - scope
+                        - revision
+                      additionalProperties: false
+                  type:
+                    type: string
+                    const: approval
+                  data:
+                    type: object
+                    properties:
+                      approval_id:
+                        type: string
+                        pattern: ^[a-zA-Z0-9_-]{1,100}$
+                      operation_hash:
+                        type: string
+                      expires_at:
+                        type: string
+                        format: date-time
+                        pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                    required:
+                      - approval_id
+                      - operation_hash
+                      - expires_at
+                    additionalProperties: false
+                required:
+                  - id
+                  - title
+                  - version
+                  - sources
+                  - type
+                  - data
+                additionalProperties: false
+              - type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[a-zA-Z0-9_-]{1,100}$
+                  title:
+                    type: string
+                    minLength: 1
+                    maxLength: 120
+                    pattern: ^[^<>]+$
+                  version:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  sources:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        system:
+                          type: string
+                          enum:
+                            - MSH
+                            - MC
+                        object:
+                          type: string
+                        queriedAt:
+                          type: string
+                          format: date-time
+                          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                        scope:
+                          type: string
+                          pattern: ^[a-zA-Z0-9_-]{1,100}$
+                        revision:
+                          type: string
+                      required:
+                        - system
+                        - object
+                        - queriedAt
+                        - scope
+                        - revision
+                      additionalProperties: false
+                  type:
+                    type: string
+                    const: source
+                  data:
+                    type: object
+                    properties:
+                      system:
+                        type: string
+                        enum:
+                          - MSH
+                          - MC
+                      object:
+                        type: string
+                      queriedAt:
+                        type: string
+                        format: date-time
+                        pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                      scope:
+                        type: string
+                        pattern: ^[a-zA-Z0-9_-]{1,100}$
+                      revision:
+                        type: string
+                    required:
+                      - system
+                      - object
+                      - queriedAt
+                      - scope
+                      - revision
+                    additionalProperties: false
+                required:
+                  - id
+                  - title
+                  - version
+                  - sources
+                  - type
+                  - data
+                additionalProperties: false
+      required:
+        - id
+        - session_id
+        - status
+        - model_id
+        - revision
+        - artifacts
+      additionalProperties: false
+    Fact:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+        subject_id:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+        field_id:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+        value:
+          anyOf:
+            - type: string
+              maxLength: 2000
+            - type: number
+            - type: boolean
+        kind:
+          type: string
+          enum:
+            - fact
+            - inference
+            - plan
+        status:
+          type: string
+          enum:
+            - confirmed
+            - pending
+            - conflicted
+            - superseded
+        schema_version:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+        revision:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+        dependencies:
+          type: array
+          items:
+            type: string
+            pattern: ^[a-zA-Z0-9_-]{1,100}$
+        evidence:
+          type: array
+          items:
+            type: object
+            properties:
+              source_type:
+                type: string
+                pattern: ^[a-zA-Z0-9_-]{1,100}$
+              source_id:
+                type: string
+                pattern: ^[a-zA-Z0-9_-]{1,100}$
+              reason:
+                type: string
+                minLength: 1
+                maxLength: 120
+                pattern: ^[^<>]+$
+            required:
+              - source_type
+              - source_id
+            additionalProperties: false
+      required:
+        - id
+        - subject_id
+        - field_id
+        - value
+        - kind
+        - status
+        - schema_version
+        - revision
+        - dependencies
+        - evidence
+      additionalProperties: false
+    View:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: ^[^<>]+$
+        type:
+          type: string
+          enum:
+            - text
+            - table
+            - chart
+            - form
+            - metric
+            - list
+            - timeline
+            - task_progress
+        schema_id:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+        columns:
+          minItems: 1
+          maxItems: 64
+          type: array
+          items:
+            type: object
+            properties:
+              field_id:
+                type: string
+                pattern: ^[a-zA-Z0-9_-]{1,100}$
+              label:
+                type: string
+                minLength: 1
+                maxLength: 120
+                pattern: ^[^<>]+$
+            required:
+              - field_id
+              - label
+            additionalProperties: false
+        id:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+        revision:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+        schema_version:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+        space_id:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+        actions:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                pattern: ^[a-zA-Z0-9_-]{1,100}$
+              label:
+                type: string
+                minLength: 1
+                maxLength: 120
+                pattern: ^[^<>]+$
+              requires_approval:
+                type: boolean
+            required:
+              - id
+              - label
+              - requires_approval
+            additionalProperties: false
+      required:
+        - title
+        - type
+        - schema_id
+        - columns
+        - id
+        - revision
+        - schema_version
+        - space_id
+        - actions
+      additionalProperties: false
+    Schema:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: ^[^<>]+$
+        description:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: ^[^<>]+$
+        fields:
+          minItems: 1
+          maxItems: 64
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                pattern: ^[a-zA-Z0-9_-]{1,100}$
+              key:
+                type: string
+                pattern: ^[a-zA-Z0-9_-]{1,100}$
+              label:
+                type: string
+                minLength: 1
+                maxLength: 120
+                pattern: ^[^<>]+$
+              type:
+                type: string
+                enum:
+                  - string
+                  - integer
+                  - number
+                  - boolean
+                  - date
+                  - datetime
+                  - enum
+                  - reference
+              required:
+                type: boolean
+              options:
+                minItems: 1
+                type: array
+                items:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                  pattern: ^[^<>]+$
+            required:
+              - id
+              - key
+              - label
+              - type
+              - required
+            additionalProperties: false
+        id:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+        version:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+        space_id:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+      required:
+        - name
+        - fields
+        - id
+        - version
+        - space_id
+      additionalProperties: false
+    Accepted:
+      type: object
+      properties:
+        message_id:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+        task_id:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+        status:
+          type: string
+          const: queued
+      required:
+        - message_id
+        - task_id
+        - status
+      additionalProperties: false
+    TaskEvent:
+      type: object
+      properties:
+        taskId:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+        task_id:
+          type: string
+          pattern: ^[a-zA-Z0-9_-]{1,100}$
+        eventId:
+          type: string
+        seq:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+        timestamp:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+        type:
+          type: string
+          enum:
+            - task.status
+            - message.delta
+            - message.completed
+            - plan.updated
+            - tool.started
+            - tool.completed
+            - tool.failed
+            - artifact.upsert
+            - approval.required
+            - approval.resolved
+            - clarification.required
+            - schema.updated
+            - facts.updated
+            - view.updated
+            - task.completed
+            - task.failed
+            - task.cancelled
+            - task.interrupted
+        payload:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties: {}
+      required:
+        - taskId
+        - task_id
+        - eventId
+        - seq
+        - timestamp
+        - type
+        - payload
+      additionalProperties: false
+    Artifact:
+      oneOf:
+        - type: object
+          properties:
+            id:
+              type: string
+              pattern: ^[a-zA-Z0-9_-]{1,100}$
+            title:
+              type: string
+              minLength: 1
+              maxLength: 120
+              pattern: ^[^<>]+$
+            version:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            sources:
+              type: array
+              items:
+                type: object
+                properties:
+                  system:
+                    type: string
+                    enum:
+                      - MSH
+                      - MC
+                  object:
+                    type: string
+                  queriedAt:
+                    type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                  scope:
+                    type: string
+                    pattern: ^[a-zA-Z0-9_-]{1,100}$
+                  revision:
+                    type: string
+                required:
+                  - system
+                  - object
+                  - queriedAt
+                  - scope
+                  - revision
+                additionalProperties: false
+            type:
+              type: string
+              const: text
+            data:
+              type: object
+              properties:
+                text:
+                  type: string
+              required:
+                - text
+              additionalProperties: false
+          required:
+            - id
+            - title
+            - version
+            - sources
+            - type
+            - data
+          additionalProperties: false
+        - type: object
+          properties:
+            id:
+              type: string
+              pattern: ^[a-zA-Z0-9_-]{1,100}$
+            title:
+              type: string
+              minLength: 1
+              maxLength: 120
+              pattern: ^[^<>]+$
+            version:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            sources:
+              type: array
+              items:
+                type: object
+                properties:
+                  system:
+                    type: string
+                    enum:
+                      - MSH
+                      - MC
+                  object:
+                    type: string
+                  queriedAt:
+                    type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                  scope:
+                    type: string
+                    pattern: ^[a-zA-Z0-9_-]{1,100}$
+                  revision:
+                    type: string
+                required:
+                  - system
+                  - object
+                  - queriedAt
+                  - scope
+                  - revision
+                additionalProperties: false
+            type:
+              type: string
+              const: table
+            data:
+              type: object
+              properties:
+                columns:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 120
+                    pattern: ^[^<>]+$
+                rows:
+                  type: array
+                  items:
+                    type: array
+                    items:
+                      anyOf:
+                        - type: string
+                          maxLength: 2000
+                        - type: number
+                        - type: boolean
+              required:
+                - columns
+                - rows
+              additionalProperties: false
+          required:
+            - id
+            - title
+            - version
+            - sources
+            - type
+            - data
+          additionalProperties: false
+        - type: object
+          properties:
+            id:
+              type: string
+              pattern: ^[a-zA-Z0-9_-]{1,100}$
+            title:
+              type: string
+              minLength: 1
+              maxLength: 120
+              pattern: ^[^<>]+$
+            version:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            sources:
+              type: array
+              items:
+                type: object
+                properties:
+                  system:
+                    type: string
+                    enum:
+                      - MSH
+                      - MC
+                  object:
+                    type: string
+                  queriedAt:
+                    type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                  scope:
+                    type: string
+                    pattern: ^[a-zA-Z0-9_-]{1,100}$
+                  revision:
+                    type: string
+                required:
+                  - system
+                  - object
+                  - queriedAt
+                  - scope
+                  - revision
+                additionalProperties: false
+            type:
+              type: string
+              const: chart
+            data:
+              type: object
+              properties:
+                chartType:
+                  type: string
+                  enum:
+                    - line
+                    - bar
+                    - pie
+                categories:
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 120
+                    pattern: ^[^<>]+$
+                series:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                        minLength: 1
+                        maxLength: 120
+                        pattern: ^[^<>]+$
+                      values:
+                        type: array
+                        items:
+                          type: number
+                    required:
+                      - name
+                      - values
+                    additionalProperties: false
+              required:
+                - chartType
+                - categories
+                - series
+              additionalProperties: false
+          required:
+            - id
+            - title
+            - version
+            - sources
+            - type
+            - data
+          additionalProperties: false
+        - type: object
+          properties:
+            id:
+              type: string
+              pattern: ^[a-zA-Z0-9_-]{1,100}$
+            title:
+              type: string
+              minLength: 1
+              maxLength: 120
+              pattern: ^[^<>]+$
+            version:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            sources:
+              type: array
+              items:
+                type: object
+                properties:
+                  system:
+                    type: string
+                    enum:
+                      - MSH
+                      - MC
+                  object:
+                    type: string
+                  queriedAt:
+                    type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                  scope:
+                    type: string
+                    pattern: ^[a-zA-Z0-9_-]{1,100}$
+                  revision:
+                    type: string
+                required:
+                  - system
+                  - object
+                  - queriedAt
+                  - scope
+                  - revision
+                additionalProperties: false
+            type:
+              type: string
+              const: report
+            data:
+              type: object
+              properties:
+                sections:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      heading:
+                        type: string
+                        minLength: 1
+                        maxLength: 120
+                        pattern: ^[^<>]+$
+                      body:
+                        type: string
+                    required:
+                      - heading
+                      - body
+                    additionalProperties: false
+              required:
+                - sections
+              additionalProperties: false
+          required:
+            - id
+            - title
+            - version
+            - sources
+            - type
+            - data
+          additionalProperties: false
+        - type: object
+          properties:
+            id:
+              type: string
+              pattern: ^[a-zA-Z0-9_-]{1,100}$
+            title:
+              type: string
+              minLength: 1
+              maxLength: 120
+              pattern: ^[^<>]+$
+            version:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            sources:
+              type: array
+              items:
+                type: object
+                properties:
+                  system:
+                    type: string
+                    enum:
+                      - MSH
+                      - MC
+                  object:
+                    type: string
+                  queriedAt:
+                    type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                  scope:
+                    type: string
+                    pattern: ^[a-zA-Z0-9_-]{1,100}$
+                  revision:
+                    type: string
+                required:
+                  - system
+                  - object
+                  - queriedAt
+                  - scope
+                  - revision
+                additionalProperties: false
+            type:
+              type: string
+              const: draft
+            data:
+              type: object
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                  pattern: ^[^<>]+$
+                numbers:
+                  minItems: 1
+                  maxItems: 50
+                  type: array
+                  items:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                assignmentId:
+                  type: string
+                  pattern: ^[a-zA-Z0-9_-]{1,100}$
+                classId:
+                  type: string
+                  pattern: ^[a-zA-Z0-9_-]{1,100}$
+              required:
+                - title
+                - numbers
+                - assignmentId
+                - classId
+              additionalProperties: false
+          required:
+            - id
+            - title
+            - version
+            - sources
+            - type
+            - data
+          additionalProperties: false
+        - type: object
+          properties:
+            id:
+              type: string
+              pattern: ^[a-zA-Z0-9_-]{1,100}$
+            title:
+              type: string
+              minLength: 1
+              maxLength: 120
+              pattern: ^[^<>]+$
+            version:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            sources:
+              type: array
+              items:
+                type: object
+                properties:
+                  system:
+                    type: string
+                    enum:
+                      - MSH
+                      - MC
+                  object:
+                    type: string
+                  queriedAt:
+                    type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                  scope:
+                    type: string
+                    pattern: ^[a-zA-Z0-9_-]{1,100}$
+                  revision:
+                    type: string
+                required:
+                  - system
+                  - object
+                  - queriedAt
+                  - scope
+                  - revision
+                additionalProperties: false
+            type:
+              type: string
+              const: approval
+            data:
+              type: object
+              properties:
+                approval_id:
+                  type: string
+                  pattern: ^[a-zA-Z0-9_-]{1,100}$
+                operation_hash:
+                  type: string
+                expires_at:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+              required:
+                - approval_id
+                - operation_hash
+                - expires_at
+              additionalProperties: false
+          required:
+            - id
+            - title
+            - version
+            - sources
+            - type
+            - data
+          additionalProperties: false
+        - type: object
+          properties:
+            id:
+              type: string
+              pattern: ^[a-zA-Z0-9_-]{1,100}$
+            title:
+              type: string
+              minLength: 1
+              maxLength: 120
+              pattern: ^[^<>]+$
+            version:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            sources:
+              type: array
+              items:
+                type: object
+                properties:
+                  system:
+                    type: string
+                    enum:
+                      - MSH
+                      - MC
+                  object:
+                    type: string
+                  queriedAt:
+                    type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                  scope:
+                    type: string
+                    pattern: ^[a-zA-Z0-9_-]{1,100}$
+                  revision:
+                    type: string
+                required:
+                  - system
+                  - object
+                  - queriedAt
+                  - scope
+                  - revision
+                additionalProperties: false
+            type:
+              type: string
+              const: source
+            data:
+              type: object
+              properties:
+                system:
+                  type: string
+                  enum:
+                    - MSH
+                    - MC
+                object:
+                  type: string
+                queriedAt:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                scope:
+                  type: string
+                  pattern: ^[a-zA-Z0-9_-]{1,100}$
+                revision:
+                  type: string
+              required:
+                - system
+                - object
+                - queriedAt
+                - scope
+                - revision
+              additionalProperties: false
+          required:
+            - id
+            - title
+            - version
+            - sources
+            - type
+            - data
+          additionalProperties: false
+    Error:
+      type: object
+      properties:
+        ok:
+          type: boolean
+          const: false
+        request_id:
+          type: string
+        requestId:
+          type: string
+        error:
+          type: object
+          properties:
+            message:
+              type: string
+            code:
+              type: string
+            retryable:
+              type: boolean
+          required:
+            - message
+            - code
+            - retryable
+          additionalProperties: false
+      required:
+        - ok
+        - request_id
+        - requestId
+        - error
+      additionalProperties: false

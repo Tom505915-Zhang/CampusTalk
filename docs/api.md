@@ -1,0 +1,8 @@
+# 校语 v0.1 联调草案
+
+以 /api/v1 为前缀。两份 openapi.yaml 由 pnpm contract 同步生成。请前端负责人评审后冻结。未改动前端。
+所有写请求含登录必须发送 X-CampusTalk: 1 和精确匹配 FRONTEND_ORIGIN 的 Origin。浏览器开启 credentials。JSON 使用 ok、request_id、data 或 error，并提供等值 requestId。
+模型列表的 id 用作 model_id。仅接受空 attachments 与 null reasoning_effort。会话消息需要 client_message_id。独立 POST /tasks 以用户和 client_message_id 去重并创建会话。通过任务详情取得 session_id。
+SSE 使用 Last-Event-ID 数字序号，按 task_id + seq 去重，同时提供 taskId、eventId 和 type。审批等待状态采用 awaiting_approval（草案 waiting_approval 待确认）。已结束任务回放完关闭，请主动关闭 EventSource。审批请求必须携带原 operation_hash 和 decision。编辑草稿使用草稿 version 作为 expected_revision，改动后使用新审批。
+空间由 schemas、records、views 组成。创建记录以 View revision 为 expected_revision，编辑用记录 revision，更正用 Fact revision。arguments 键为稳定字段 ID。所有显示值视为纯文本，按 kind 和 status 分开展示。严禁执行模型输出或把文本作为 HTML 插入。
+
