@@ -1,3 +1,5 @@
+import { Providers } from "./Providers";
+import { Settings2 } from "lucide-react";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { z } from "zod";
@@ -28,7 +30,7 @@ import "./style.css";
 import { Login, SchoolPanel } from "./School";
 import "./school.css";
 type Route = {
-  page: "空间" | "AI 会话" | "任务中心" | "校园集成";
+  page: "空间" | "AI 会话" | "任务中心" | "校园集成" | "模型提供商";
   id?: string;
   seed?: string;
 };
@@ -83,6 +85,7 @@ function Workspace({ user, reset }: { user: string; reset: () => void }) {
     [menu, toggle] = useState(false),
     [dialog, prompt] = useState(""),
     [newTask, follow] = useState<Task>();
+  const [modelId, choose] = useState("");
   const [nonce, next] = useState(0);
   const { data, error } = useData("home", version, async (signal) => {
     const [spaces, sessions] = await Promise.all([
@@ -200,6 +203,13 @@ function Workspace({ user, reset }: { user: string; reset: () => void }) {
             <Plug />
             校园集成
           </button>
+          <button
+            className={route.page === "模型提供商" ? "on" : ""}
+            onClick={() => go({ page: "模型提供商" })}
+          >
+            <Settings2 />
+            模型提供商
+          </button>
           <h4>
             信息空间
             <button aria-label="创建空间" onClick={() => prompt("创建空间")}>
@@ -251,8 +261,12 @@ function Workspace({ user, reset }: { user: string; reset: () => void }) {
           <button aria-label="切换导航" onClick={() => toggle(!menu)}>
             <PanelLeft />
           </button>
-          {space ? "信息空间" : route.page}
-          <ChevronRight />
+          {title !== route.page && (
+            <>
+              {space ? "信息空间" : route.page}
+              <ChevronRight />
+            </>
+          )}
           <span>{title}</span>
           <button aria-label="刷新" onClick={refresh}>
             <RefreshCw />
@@ -304,6 +318,9 @@ function Workspace({ user, reset }: { user: string; reset: () => void }) {
             </button>
           ) : chat ? (
             <Chat
+              modelId={modelId}
+              choose={choose}
+              setup={() => go({ page: "模型提供商" })}
               key={nonce}
               sid={route.id}
               seed={route.seed ?? ""}
@@ -312,6 +329,8 @@ function Workspace({ user, reset }: { user: string; reset: () => void }) {
               }}
               {...live}
             />
+          ) : route.page === "模型提供商" ? (
+            <Providers {...live} onChat={() => go({ page: "AI 会话" })} />
           ) : route.page === "校园集成" ? (
             <div className="campusGrid">
               <SchoolPanel {...live} />

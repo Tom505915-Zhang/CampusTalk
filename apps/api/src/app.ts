@@ -1,3 +1,10 @@
+import {
+	choices,
+	configureModel,
+	personalModels,
+	testModel,
+	removeModel,
+} from "./personal-models.js";
 import { createAccount, membership, invite, bind } from "./school.js";
 import express, {
 	type Request,
@@ -260,11 +267,25 @@ export function app() {
 		reasoning_effort: [],
 		attachments: false,
 	}));
-	route("get", "/models", async (_u, _id, req) => {
+	route("get", "/model-providers", () => ({ items: choices() }));
+	route("post", "/models", (u, _id, req) => configureModel(u.id, req.body));
+	router.post(
+		"/models/:id/test",
+		rateLimit({
+			limit: 10,
+			windowMs: 60000,
+			handler: (_req, res) => fail(res, 429, "RATE_LIMITED"),
+		}),
+	);
+	route("post", "/models/:id/test", (u, id) => testModel(u.id, id));
+	route("post", "/models/:id/remove", (u, id, req) =>
+		removeModel(u.id, id, req.body),
+	);
+	route("get", "/models", async (u, _id, req) => {
 		const configs = await db.modelConfig.findMany();
-		return page(
-			req,
-			[...providers]
+		return page(req, [
+			...(await personalModels(u.id)),
+			...[...providers]
 				.sort(
 					(a, b) =>
 						Number(configs.some((x) => x.provider === b)) -
@@ -280,7 +301,7 @@ export function app() {
 						capabilities: cfg?.capabilities,
 					};
 				}),
-		);
+		]);
 	});
 	route("get", "/integrations", async (u, _id, req) => {
 		const links = await db.identity.findMany({
