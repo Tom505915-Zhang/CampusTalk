@@ -36,10 +36,15 @@ const profile = z.object({
 	id: c.id,
 	schoolId: c.id,
 	role: z.string(),
+	name: c.id,
 	username: c.id,
 	permissions: z.array(z.string()),
 });
-const record = row.extend({ schema_id: c.id, facts: z.array(c.fact) });
+const record = row.extend({
+	values: z.record(c.id, c.value).optional(),
+	schema_id: c.id,
+	facts: z.array(c.fact),
+});
 const draft = z.object({
 	id: c.id,
 	version: c.rev,
@@ -50,6 +55,7 @@ const draft = z.object({
 	sourceRevision: z.string(),
 });
 const approval = z.object({
+	approval_id: c.id,
 	taskId: c.id,
 	userId: c.id,
 	status: z.enum([
@@ -64,6 +70,7 @@ const approval = z.object({
 	operation_hash: z.string(),
 	expires_at: z.iso.datetime(),
 	operation: z.object({
+		summary: z.string(),
 		tool_id: z.literal("publish_assignment"),
 		arguments: draft,
 	}),
@@ -104,6 +111,7 @@ const outputs: Record<string, z.ZodType> = {
 	"approvals/{id}/decision": approval,
 	models: z.object({
 		id: c.id,
+		name: z.string(),
 		configured: z.boolean(),
 		model: z.string().optional(),
 		capabilities: z
@@ -118,10 +126,11 @@ const outputs: Record<string, z.ZodType> = {
 	tools: tool,
 	"tools/{id}": tool,
 	integrations: z.object({
+		name: c.id,
 		id: c.id,
 		status: z.enum(["configured", "disconnected"]),
 	}),
-	spaces: named,
+	spaces: named.extend({ name: z.string() }),
 	"spaces/{id}": named.extend({
 		schemas: z.array(schemaOut),
 		records: z.array(record),
@@ -242,8 +251,16 @@ for (const [method, names] of Object.entries({
 							{
 								in: "header",
 								name: "X-CampusTalk",
-								required: true,
+								description:
+									"Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and trusted Origin",
+								required: false,
 								schema: { const: "1", type: "string" },
+							},
+							{
+								in: "header",
+								name: "X-Requested-With",
+								required: false,
+								schema: { const: "CampusTalk", type: "string" },
 							},
 						]
 					: []),

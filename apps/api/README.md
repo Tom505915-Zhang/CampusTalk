@@ -2,7 +2,7 @@
 
 ## 本机开发
 
-使用 Node 24 LTS、pnpm 10.34.10、MySQL 8.4。从仓库根目录运行。复制 apps/api/.env.example 为 apps/api/.env，设置独立库 DATABASE_URL、至少 32 字符随机 APP_SECRET、64 位十六进制 ENCRYPTION_KEY 和精确的 FRONTEND_ORIGIN。用密码管理器生成不同的随机值，保管解密密钥备份。不要使用业务系统的数据库。
+使用 Node 24 LTS、pnpm 10.34.10、MySQL 8.4。从仓库根目录运行。前端 apps/web 自带独立的 pnpm 12 工作区和锁文件，根 pnpm 10 工作区仅管理 API 和契约。复制 apps/api/.env.example 为 apps/api/.env，设置独立库 DATABASE_URL、至少 32 字符随机 APP_SECRET、64 位十六进制 ENCRYPTION_KEY 和精确的 FRONTEND_ORIGIN。用密码管理器生成不同的随机值，保管解密密钥备份。不要使用业务系统的数据库。
 
 ```sh
 pnpm install --frozen-lockfile

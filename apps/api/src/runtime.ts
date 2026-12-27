@@ -71,6 +71,7 @@ export async function submit(
 				"task",
 				{
 					seq: 0,
+					session_protocol: !!session,
 					session_id: conversation.id,
 					model_id: body.model_id,
 					status: "queued",
@@ -148,13 +149,11 @@ async function run(
 		const groups = user.links
 			.filter((x) => x.schoolId === user.schoolId)
 			.flatMap((link) =>
-				scope
-					.parse(link.externalScope)
-					.classes.map((g) => ({
-						system: link.system,
-						id: g.id,
-						label: g.label,
-					})),
+				scope.parse(link.externalScope).classes.map((g) => ({
+					system: link.system,
+					id: g.id,
+					label: g.label,
+				})),
 			);
 		const spaces = await db.document.findMany({
 			where: { owner, kind: "space" },
@@ -167,16 +166,14 @@ async function run(
 			return {
 				id: x.id,
 				title: s.title,
-				schemas: s.schemas
-					.slice(-3)
-					.map((y) => ({
-						id: y.id,
-						fields: y.fields.map((f) => ({
-							id: f.id,
-							label: f.label,
-							type: f.type,
-						})),
+				schemas: s.schemas.slice(-3).map((y) => ({
+					id: y.id,
+					fields: y.fields.map((f) => ({
+						id: f.id,
+						label: f.label,
+						type: f.type,
 					})),
+				})),
 				views: s.views
 					.slice(-4)
 					.map((v) => ({ id: v.id, revision: v.revision, title: v.title })),

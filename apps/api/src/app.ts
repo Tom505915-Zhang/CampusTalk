@@ -49,13 +49,11 @@ const errors: Record<number, string> = {
 	504: "请求超时",
 };
 function fail(res: Response, status: number, code: string) {
-	res
-		.status(status)
-		.json({
-			ok: false,
-			...res.locals.ids,
-			error: { code, message: errors[status], retryable: status === 429 },
-		});
+	res.status(status).json({
+		ok: false,
+		...res.locals.ids,
+		error: { code, message: errors[status], retryable: status === 429 },
+	});
 }
 function page(req: Request, items: object[]) {
 	const { cursor, limit } = z
@@ -75,10 +73,38 @@ function page(req: Request, items: object[]) {
 			index + limit < items.length ? (rows.at(-1) as { id: string }).id : null,
 	};
 }
+function snapshot(r: Parameters<typeof expose>[0]) {
+	const data = expose(r),
+		s = r.body as unknown as import("./events.js").State;
+	if (r.kind === "task")
+		return {
+			...data,
+			last_seq: s.seq,
+			runtime_status: s.status,
+			status:
+				s.session_protocol && s.status === "awaiting_approval"
+					? "waiting_approval"
+					: s.status,
+		};
+	if (r.kind === "space")
+		return { ...data, name: (r.body as { title: string }).title };
+	return data;
+}
+function values(r: import("./intelligence.js").Space["records"][number]) {
+	return {
+		...r,
+		values: Object.fromEntries(
+			r.facts
+				.filter((f) => f.status === "confirmed")
+				.map((f) => [f.field_id, f.value]),
+		),
+	};
+}
 function profile(u: User) {
 	return {
 		id: u.id,
 		username: u.username,
+		name: u.username,
 		role: u.role,
 		schoolId: u.schoolId,
 		permissions: permissions(u.role),
@@ -116,7 +142,7 @@ export function app() {
 			"Access-Control-Allow-Origin": origin,
 			"Access-Control-Allow-Credentials": "true",
 			"Access-Control-Allow-Headers":
-				"Content-Type, X-CampusTalk, Last-Event-ID",
+				"Content-Type, X-CampusTalk, X-Requested-With, X-CSRF-Token, Last-Event-ID",
 			"Access-Control-Allow-Methods": "GET,POST,PATCH,DELETE,OPTIONS",
 		});
 		if (req.method === "OPTIONS") {
@@ -124,7 +150,12 @@ export function app() {
 			return;
 		}
 		if (!["GET", "HEAD"].includes(req.method))
-			check(from === origin && req.get("X-CampusTalk") === "1", 403);
+			check(
+				from === origin &&
+					(req.get("X-CampusTalk") === "1" ||
+						req.get("X-Requested-With") === "CampusTalk"),
+				403,
+			);
 		next();
 	});
 	api.use(express.json({ limit: "128kb" }));
@@ -204,15 +235,22 @@ export function app() {
 		const configs = await db.modelConfig.findMany();
 		return page(
 			req,
-			providers.map((id) => {
-				const cfg = configs.find((m) => m.provider === id);
-				return {
-					id,
-					configured: !!cfg,
-					model: cfg?.model,
-					capabilities: cfg?.capabilities,
-				};
-			}),
+			[...providers]
+				.sort(
+					(a, b) =>
+						Number(configs.some((x) => x.provider === b)) -
+						Number(configs.some((x) => x.provider === a)),
+				)
+				.map((id) => {
+					const cfg = configs.find((m) => m.provider === id);
+					return {
+						id,
+						name: cfg?.model ?? `${id}（未连接）`,
+						configured: !!cfg,
+						model: cfg?.model,
+						capabilities: cfg?.capabilities,
+					};
+				}),
 		);
 	});
 	route("get", "/integrations", async (u, _id, req) => {
@@ -222,6 +260,7 @@ export function app() {
 		return page(
 			req,
 			["MSH", "MC"].map((id) => ({
+				name: id,
 				id,
 				status:
 					process.env[`${id}_BASE_URL`] && links.some((x) => x.system === id)
@@ -252,17 +291,18 @@ export function app() {
 						kind === "space"
 							? {
 									id: r.id,
+									name: (r.body as { title: string }).title,
 									title: (r.body as { title: string }).title,
 									revision: r.revision,
 								}
-							: expose(r),
+							: snapshot(r),
 					),
 			);
 		});
 		route("get", `/${kind}s/:id`, async (u, id) => {
 			const r = await get(db, u.id, kind, id);
 			check(!(r.body as { deleted?: boolean }).deleted, 404);
-			return expose(r);
+			return snapshot(r);
 		});
 	}
 	route("post", "/sessions", async (u, _id, req) =>
@@ -276,7 +316,7 @@ export function app() {
 				b.expected_revision === r.revision,
 		);
 		await save(db, r, { title: b.title });
-		return expose(r);
+		return snapshot(r);
 	});
 	route("delete", "/sessions/:id", async (u, id) => {
 		const r = await get(db, u.id, "session", id);
@@ -296,7 +336,16 @@ export function app() {
 				where: { owner: u.id, parent: id, kind },
 				orderBy: [{ created: "asc" }, { id: "asc" }],
 			});
-			return page(req, rows.map(expose));
+			return page(
+				req,
+				rows
+					.filter(
+						(x) =>
+							kind !== "approval" ||
+							(x.body as { status: string }).status === "pending",
+					)
+					.map(expose),
+			);
 		};
 	route("get", "/sessions/:id/messages", children("message", "session"));
 	route("get", "/tasks/:id/approvals", children("approval", "task"));
@@ -322,7 +371,12 @@ export function app() {
 				r = await get(db, u.id, "task", p.parent);
 			return submit(
 				u,
-				{ ...c.answer.parse(req.body), model_id: state(r).model_id },
+				{
+					...("answer" in c.answer.parse(req.body)
+						? { content: req.body.answer, client_message_id: id }
+						: req.body),
+					model_id: state(r).model_id,
+				},
 				r.parent,
 				r.id,
 			);
@@ -357,7 +411,9 @@ export function app() {
 								["pending", "conflicted"].includes(f.status),
 							),
 						)
-					: s[kind],
+					: kind === "records"
+						? s.records.map(values)
+						: s[kind],
 			);
 		});
 	for (const path of ["/views/:id", "/views/:id/data"])
@@ -370,12 +426,14 @@ export function app() {
 						req,
 						s.records
 							.filter((r) => r.schema_id === v.schema_id)
-							.map((r) => ({
-								...r,
-								facts: r.facts.filter((f) =>
-									v.columns.some((k) => k.field_id === f.field_id),
-								),
-							})),
+							.map((r) =>
+								values({
+									...r,
+									facts: r.facts.filter((f) =>
+										v.columns.some((k) => k.field_id === f.field_id),
+									),
+								}),
+							),
 					)
 				: v;
 		});

@@ -166,6 +166,7 @@ export async function execute(
 				row.id,
 			);
 			state(row).clarification_id = item.id;
+			state(row).clarification = { clarification_id: item.id, question };
 			await send(tx, row, "clarification.required", {
 				clarification_id: item.id,
 				question,

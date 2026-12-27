@@ -65,6 +65,14 @@ export function register(
 ) {
 	const s = c.schema.parse(input),
 		old = space.schemas.find((a) => a.id === id);
+	check(
+		!space.schemas.some(
+			(other) =>
+				other.id !== id &&
+				other.fields.some((f) => s.fields.some((x) => x.id === f.id)),
+		),
+		422,
+	);
 	for (const key of ["key", "id"] as const)
 		check(new Set(s.fields.map((f) => f[key])).size === s.fields.length, 422);
 	for (const f of s.fields)
@@ -229,10 +237,7 @@ export function applyAction(
 	const r: RecordState = fresh
 		? { id: uid(), schema_id: schema.id, revision: 1, facts: [] }
 		: find(s.records, a.record_id ?? "");
-	check(
-		r.schema_id === schema.id &&
-			(fresh ? v.revision : r.revision) === a.expected_revision,
-	);
+	check(r.schema_id === schema.id && v.revision === a.expected_revision);
 	const deps = a.dependencies ?? [];
 	for (const d of deps) {
 		const parent = find(
@@ -357,6 +362,7 @@ export async function mutate(
 				dedupe,
 			);
 		}
+		if (type === "facts.updated") for (const v of s.views) v.revision++;
 		await save(tx, row, s);
 		await audit(tx, owner, id, kind, { revision: row.revision });
 		const payload = {

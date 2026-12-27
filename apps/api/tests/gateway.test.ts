@@ -408,7 +408,7 @@ test("agent space persists, evidence and inference survive correction", async ()
 	const args = {
 		action_id: "create_record",
 		client_action_id: uid(),
-		expected_revision: 1,
+		expected_revision: view.revision,
 		arguments: { topic: "复习" },
 		dependencies: [f.id],
 	};
@@ -425,6 +425,26 @@ test("agent space persists, evidence and inference survive correction", async ()
 	expect((await get(`spaces/${s.id}/pending`)).body.data.items[0].status).toBe(
 		"conflicted",
 	);
+});
+test("web request headers, session approval and display names", async () => {
+	const res = await request(api)
+		.post("/api/v1/auth/login")
+		.set({ Origin: origin, "X-Requested-With": "CampusTalk" })
+		.send({ username: teacher.username, password: pw })
+		.expect(200);
+	expect(res.body.data.name).toBe(teacher.username);
+	expect((await get("models")).body.data.items[0].name).toBe("fixture");
+	const s = (await post("sessions", { title: "联调" })).body.data;
+	const t = await settled(
+		(await post(`sessions/${s.id}/messages`, msg("practice"))).body.data
+			.task_id,
+	);
+	expect(t.status).toBe("waiting_approval");
+	expect(t.runtime_status).toBe("awaiting_approval");
+	const item = (await get(`tasks/${t.id}/approvals`)).body.data.items[0];
+	expect(item.approval_id).toBe(t.approval_id);
+	expect(item.operation.summary).toContain("重练");
+	await post(`tasks/${t.id}/cancel`).expect(200);
 });
 test("expiry prevents execution even with the original hash", async () => {
 	const { t, path, b } = await draft(),

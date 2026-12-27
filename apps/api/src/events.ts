@@ -21,6 +21,8 @@ export type State = {
 	draft?: Draft;
 	approval_id?: string;
 	clarification_id?: string;
+	clarification?: object;
+	session_protocol?: boolean;
 	receipt?: object;
 	error?: string;
 	usage?: object[];
@@ -46,7 +48,13 @@ export async function transition(
 	details: object = {},
 ) {
 	state(row).status = status;
-	await send(tx, row, "task.status", { status });
+	await send(tx, row, "task.status", {
+		status:
+			state(row).session_protocol && status === "awaiting_approval"
+				? "waiting_approval"
+				: status,
+		runtime_status: status,
+	});
 	if (terminal(status))
 		await send(tx, row, `task.${status}` as TaskEvent["type"], details);
 	await audit(tx, row.owner, row.id, status, details);

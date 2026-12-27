@@ -16,11 +16,12 @@ import { state, send, transition, type Draft } from "./events.js";
 import { connect } from "./campus.js";
 import { decision, edit, artifact } from "./shared.js";
 type Approval = {
+	approval_id: string;
 	taskId: string;
 	userId: string;
 	operation_hash: string;
 	expires_at: string;
-	operation: { tool_id: string; arguments: Draft };
+	operation: { summary: string; tool_id: string; arguments: Draft };
 	status: string;
 	receipt?: object;
 	error?: string;
@@ -33,10 +34,15 @@ export async function propose(
 	sources: unknown,
 ) {
 	const id = uid(),
-		operation = { tool_id: "publish_assignment", arguments: draft },
+		operation = {
+			summary: `确认发布重练作业 ${draft.title}`,
+			tool_id: "publish_assignment",
+			arguments: draft,
+		},
 		expires_at = new Date(Date.now() + 600000).toISOString();
 	const operation_hash = `sha256:${hash([row.owner, row.id, id, draft.version, draft.sourceRevision, draft.numbers, draft.title, draft.classId, draft.assignmentId])}`;
 	const data: Approval = {
+		approval_id: id,
 		taskId: row.id,
 		userId: row.owner,
 		operation_hash,
@@ -60,7 +66,7 @@ export async function propose(
 	s.artifacts = [...s.artifacts.filter((x) => x.id !== a.id), a];
 	await send(tx, row, "artifact.upsert", a);
 	await transition(tx, row, "awaiting_approval");
-	await send(tx, row, "approval.required", { approval_id: id, ...data });
+	await send(tx, row, "approval.required", data);
 }
 export async function expire(tx: Tx, row: Document) {
 	const id = state(row).approval_id;

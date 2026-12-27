@@ -89,6 +89,7 @@ export const status = z.enum([
 	"queued",
 	"running",
 	"awaiting_approval",
+	"waiting_approval",
 	"waiting_input",
 	"cancelling",
 	"completed",
@@ -169,10 +170,13 @@ export type TaskEvent = z.infer<typeof event>;
 export const login = o({ username: id, password: z.string().min(1).max(256) });
 export const titleBody = o({ title: label }),
 	rename = titleBody.extend({ expected_revision: rev });
-export const answer = o({
-	content: message.shape.content,
-	client_message_id: id,
-});
+export const answer = z.union([
+	o({ answer: message.shape.content }),
+	o({
+		content: message.shape.content,
+		client_message_id: id,
+	}),
+]);
 export const inputs: Record<string, z.ZodType> = {
 	"auth/login": login,
 	sessions: titleBody,
@@ -196,6 +200,8 @@ export const task = z.object({
 	id,
 	session_id: id,
 	status,
+	last_seq: z.int().nonnegative(),
+	runtime_status: status,
 	model_id: id,
 	revision: rev,
 	artifacts: z.array(artifact),

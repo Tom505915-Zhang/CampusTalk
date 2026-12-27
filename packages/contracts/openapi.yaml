@@ -83,9 +83,17 @@ paths:
       parameters:
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       requestBody:
         required: true
@@ -244,9 +252,17 @@ paths:
             pattern: ^[a-zA-Z0-9_-]{1,100}$
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       requestBody:
         required: true
@@ -368,9 +384,17 @@ paths:
       parameters:
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       requestBody:
         required: true
@@ -482,6 +506,9 @@ paths:
                         items:
                           type: object
                           properties:
+                            approval_id:
+                              type: string
+                              pattern: ^[a-zA-Z0-9_-]{1,100}$
                             taskId:
                               type: string
                               pattern: ^[a-zA-Z0-9_-]{1,100}$
@@ -507,6 +534,8 @@ paths:
                             operation:
                               type: object
                               properties:
+                                summary:
+                                  type: string
                                 tool_id:
                                   type: string
                                   const: publish_assignment
@@ -551,6 +580,7 @@ paths:
                                     - sourceRevision
                                   additionalProperties: false
                               required:
+                                - summary
                                 - tool_id
                                 - arguments
                               additionalProperties: false
@@ -579,6 +609,7 @@ paths:
                               exclusiveMinimum: 0
                               maximum: 9007199254740991
                           required:
+                            - approval_id
                             - taskId
                             - userId
                             - status
@@ -648,6 +679,8 @@ paths:
                             id:
                               type: string
                               pattern: ^[a-zA-Z0-9_-]{1,100}$
+                            name:
+                              type: string
                             configured:
                               type: boolean
                             model:
@@ -671,6 +704,7 @@ paths:
                               additionalProperties: false
                           required:
                             - id
+                            - name
                             - configured
                           additionalProperties: false
                       next_cursor:
@@ -730,6 +764,9 @@ paths:
                         items:
                           type: object
                           properties:
+                            name:
+                              type: string
+                              pattern: ^[a-zA-Z0-9_-]{1,100}$
                             id:
                               type: string
                               pattern: ^[a-zA-Z0-9_-]{1,100}$
@@ -739,6 +776,7 @@ paths:
                                 - configured
                                 - disconnected
                           required:
+                            - name
                             - id
                             - status
                           additionalProperties: false
@@ -899,10 +937,13 @@ paths:
                               maximum: 9007199254740991
                             title:
                               type: string
+                            name:
+                              type: string
                           required:
                             - id
                             - revision
                             - title
+                            - name
                           additionalProperties: false
                       next_cursor:
                         type:
@@ -921,9 +962,17 @@ paths:
       parameters:
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       requestBody:
         required: true
@@ -971,10 +1020,13 @@ paths:
                         maximum: 9007199254740991
                       title:
                         type: string
+                      name:
+                        type: string
                     required:
                       - id
                       - revision
                       - title
+                      - name
                     additionalProperties: false
         default:
           description: Error
@@ -1057,9 +1109,17 @@ paths:
             pattern: ^[a-zA-Z0-9_-]{1,100}$
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       requestBody:
         required: true
@@ -1215,6 +1275,17 @@ paths:
                               type: integer
                               exclusiveMinimum: 0
                               maximum: 9007199254740991
+                            values:
+                              type: object
+                              propertyNames:
+                                type: string
+                                pattern: ^[a-zA-Z0-9_-]{1,100}$
+                              additionalProperties:
+                                anyOf:
+                                  - type: string
+                                    maxLength: 2000
+                                  - type: number
+                                  - type: boolean
                             schema_id:
                               type: string
                               pattern: ^[a-zA-Z0-9_-]{1,100}$
@@ -1387,9 +1458,17 @@ paths:
             pattern: ^[a-zA-Z0-9_-]{1,100}$
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       requestBody:
         required: true
@@ -1591,6 +1670,17 @@ paths:
                               type: integer
                               exclusiveMinimum: 0
                               maximum: 9007199254740991
+                            values:
+                              type: object
+                              propertyNames:
+                                type: string
+                                pattern: ^[a-zA-Z0-9_-]{1,100}$
+                              additionalProperties:
+                                anyOf:
+                                  - type: string
+                                    maxLength: 2000
+                                  - type: number
+                                  - type: boolean
                             schema_id:
                               type: string
                               pattern: ^[a-zA-Z0-9_-]{1,100}$
@@ -1874,6 +1964,9 @@ paths:
                         pattern: ^[a-zA-Z0-9_-]{1,100}$
                       role:
                         type: string
+                      name:
+                        type: string
+                        pattern: ^[a-zA-Z0-9_-]{1,100}$
                       username:
                         type: string
                         pattern: ^[a-zA-Z0-9_-]{1,100}$
@@ -1885,6 +1978,7 @@ paths:
                       - id
                       - schoolId
                       - role
+                      - name
                       - username
                       - permissions
                     additionalProperties: false
@@ -1961,9 +2055,17 @@ paths:
             pattern: ^[a-zA-Z0-9_-]{1,100}$
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       requestBody:
         required: true
@@ -2040,9 +2142,17 @@ paths:
             pattern: ^[a-zA-Z0-9_-]{1,100}$
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       responses:
         "200":
@@ -2379,6 +2489,17 @@ paths:
                               type: integer
                               exclusiveMinimum: 0
                               maximum: 9007199254740991
+                            values:
+                              type: object
+                              propertyNames:
+                                type: string
+                                pattern: ^[a-zA-Z0-9_-]{1,100}$
+                              additionalProperties:
+                                anyOf:
+                                  - type: string
+                                    maxLength: 2000
+                                  - type: number
+                                  - type: boolean
                             schema_id:
                               type: string
                               pattern: ^[a-zA-Z0-9_-]{1,100}$
@@ -2581,9 +2702,17 @@ paths:
             pattern: ^[a-zA-Z0-9_-]{1,100}$
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       requestBody:
         required: true
@@ -2738,9 +2867,17 @@ paths:
             pattern: ^[a-zA-Z0-9_-]{1,100}$
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       responses:
         "200":
@@ -2802,9 +2939,17 @@ paths:
       parameters:
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       requestBody:
         required: true
@@ -2854,6 +2999,9 @@ paths:
                         pattern: ^[a-zA-Z0-9_-]{1,100}$
                       role:
                         type: string
+                      name:
+                        type: string
+                        pattern: ^[a-zA-Z0-9_-]{1,100}$
                       username:
                         type: string
                         pattern: ^[a-zA-Z0-9_-]{1,100}$
@@ -2865,6 +3013,7 @@ paths:
                       - id
                       - schoolId
                       - role
+                      - name
                       - username
                       - permissions
                     additionalProperties: false
@@ -2888,9 +3037,17 @@ paths:
             pattern: ^[a-zA-Z0-9_-]{1,100}$
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       requestBody:
         required: true
@@ -2963,9 +3120,17 @@ paths:
             pattern: ^[a-zA-Z0-9_-]{1,100}$
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       requestBody:
         required: true
@@ -3008,6 +3173,9 @@ paths:
                   data:
                     type: object
                     properties:
+                      approval_id:
+                        type: string
+                        pattern: ^[a-zA-Z0-9_-]{1,100}$
                       taskId:
                         type: string
                         pattern: ^[a-zA-Z0-9_-]{1,100}$
@@ -3033,6 +3201,8 @@ paths:
                       operation:
                         type: object
                         properties:
+                          summary:
+                            type: string
                           tool_id:
                             type: string
                             const: publish_assignment
@@ -3077,6 +3247,7 @@ paths:
                               - sourceRevision
                             additionalProperties: false
                         required:
+                          - summary
                           - tool_id
                           - arguments
                         additionalProperties: false
@@ -3098,6 +3269,7 @@ paths:
                           - questionCount
                         additionalProperties: false
                     required:
+                      - approval_id
                       - taskId
                       - userId
                       - status
@@ -3125,9 +3297,17 @@ paths:
             pattern: ^[a-zA-Z0-9_-]{1,100}$
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       requestBody:
         required: true
@@ -3170,6 +3350,9 @@ paths:
                   data:
                     type: object
                     properties:
+                      approval_id:
+                        type: string
+                        pattern: ^[a-zA-Z0-9_-]{1,100}$
                       taskId:
                         type: string
                         pattern: ^[a-zA-Z0-9_-]{1,100}$
@@ -3195,6 +3378,8 @@ paths:
                       operation:
                         type: object
                         properties:
+                          summary:
+                            type: string
                           tool_id:
                             type: string
                             const: publish_assignment
@@ -3239,6 +3424,7 @@ paths:
                               - sourceRevision
                             additionalProperties: false
                         required:
+                          - summary
                           - tool_id
                           - arguments
                         additionalProperties: false
@@ -3260,6 +3446,7 @@ paths:
                           - questionCount
                         additionalProperties: false
                     required:
+                      - approval_id
                       - taskId
                       - userId
                       - status
@@ -3287,28 +3474,46 @@ paths:
             pattern: ^[a-zA-Z0-9_-]{1,100}$
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                content:
-                  type: string
-                  minLength: 1
-                  maxLength: 8000
-                client_message_id:
-                  type: string
-                  pattern: ^[a-zA-Z0-9_-]{1,100}$
-              required:
-                - content
-                - client_message_id
-              additionalProperties: false
+              anyOf:
+                - type: object
+                  properties:
+                    answer:
+                      type: string
+                      minLength: 1
+                      maxLength: 8000
+                  required:
+                    - answer
+                  additionalProperties: false
+                - type: object
+                  properties:
+                    content:
+                      type: string
+                      minLength: 1
+                      maxLength: 8000
+                    client_message_id:
+                      type: string
+                      pattern: ^[a-zA-Z0-9_-]{1,100}$
+                  required:
+                    - content
+                    - client_message_id
+                  additionalProperties: false
       responses:
         "202":
           description: Success
@@ -3350,9 +3555,17 @@ paths:
             pattern: ^[a-zA-Z0-9_-]{1,100}$
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       requestBody:
         required: true
@@ -3434,6 +3647,17 @@ paths:
                         type: integer
                         exclusiveMinimum: 0
                         maximum: 9007199254740991
+                      values:
+                        type: object
+                        propertyNames:
+                          type: string
+                          pattern: ^[a-zA-Z0-9_-]{1,100}$
+                        additionalProperties:
+                          anyOf:
+                            - type: string
+                              maxLength: 2000
+                            - type: number
+                            - type: boolean
                       schema_id:
                         type: string
                         pattern: ^[a-zA-Z0-9_-]{1,100}$
@@ -3541,9 +3765,17 @@ paths:
             pattern: ^[a-zA-Z0-9_-]{1,100}$
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       requestBody:
         required: true
@@ -3612,9 +3844,17 @@ paths:
       parameters:
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       responses:
         "200":
@@ -3657,9 +3897,17 @@ paths:
             pattern: ^[a-zA-Z0-9_-]{1,100}$
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       responses:
         "200":
@@ -3692,6 +3940,7 @@ paths:
                           - queued
                           - running
                           - awaiting_approval
+                          - waiting_approval
                           - waiting_input
                           - cancelling
                           - completed
@@ -3716,9 +3965,17 @@ paths:
       parameters:
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       requestBody:
         required: true
@@ -3791,9 +4048,17 @@ paths:
             pattern: ^[a-zA-Z0-9_-]{1,100}$
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       requestBody:
         required: true
@@ -3988,9 +4253,17 @@ paths:
             pattern: ^[a-zA-Z0-9_-]{1,100}$
         - in: header
           name: X-CampusTalk
-          required: true
+          description: "Require X-CampusTalk: 1 or X-Requested-With: CampusTalk and
+            trusted Origin"
+          required: false
           schema:
             const: "1"
+            type: string
+        - in: header
+          name: X-Requested-With
+          required: false
+          schema:
+            const: CampusTalk
             type: string
       requestBody:
         required: true
@@ -4108,6 +4381,24 @@ components:
             - queued
             - running
             - awaiting_approval
+            - waiting_approval
+            - waiting_input
+            - cancelling
+            - completed
+            - failed
+            - cancelled
+            - interrupted
+        last_seq:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        runtime_status:
+          type: string
+          enum:
+            - queued
+            - running
+            - awaiting_approval
+            - waiting_approval
             - waiting_input
             - cancelling
             - completed
@@ -4664,6 +4955,8 @@ components:
         - id
         - session_id
         - status
+        - last_seq
+        - runtime_status
         - model_id
         - revision
         - artifacts
